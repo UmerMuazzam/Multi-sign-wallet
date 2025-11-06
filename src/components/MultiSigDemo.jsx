@@ -8,78 +8,40 @@ import {
   Copy,
 } from "lucide-react";
 
-import { encodePubkey } from "@cosmjs/proto-signing";
 import { pubkeyToAddress } from "@cosmjs/amino";
 import { StargateClient } from "@cosmjs/stargate";
 import { fromBase64, toBase64 } from "@cosmjs/encoding";
-import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
-import { TxRaw, TxBody, AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx";
+import { encodePubkey } from "@cosmjs/proto-signing";
+
 import { SignMode } from "cosmjs-types/cosmos/tx/signing/v1beta1/signing";
 import { MultiSignature } from "cosmjs-types/cosmos/crypto/multisig/v1beta1/multisig";
+import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
+import { TxRaw, TxBody, AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 
 const TESTNET_CHAIN_ID = "provider";
 const TESTNET_RPC = "https://rpc.provider-sentry-01.ics-testnet.polypore.xyz";
 const TESTNET_REST = "https://rest.provider-sentry-01.ics-testnet.polypore.xyz";
-
-const testnetChainInfo = {
-  chainId: TESTNET_CHAIN_ID,
-  chainName: "Cosmos Testnet",
-  rpc: TESTNET_RPC,
-  rest: TESTNET_REST,
-  bip44: { coinType: 118 },
-  bech32Config: {
-    bech32PrefixAccAddr: "cosmos",
-    bech32PrefixAccPub: "cosmospub",
-    bech32PrefixValAddr: "cosmosvaloper",
-    bech32PrefixValPub: "cosmosvaloperpub",
-    bech32PrefixConsAddr: "cosmosvalcons",
-    bech32PrefixConsPub: "cosmosvalconspub",
-  },
-  currencies: [
-    { coinDenom: "ATOM", coinMinimalDenom: "uatom", coinDecimals: 6 },
-  ],
-  feeCurrencies: [
-    {
-      coinDenom: "ATOM",
-      coinMinimalDenom: "uatom",
-      coinDecimals: 6,
-      gasPriceStep: { low: 0.01, average: 0.025, high: 0.04 },
-    },
-  ],
-  stakeCurrency: {
-    coinDenom: "ATOM",
-    coinMinimalDenom: "uatom",
-    coinDecimals: 6,
-  },
-};
+const DEFAULT_RECIPIENT = "cosmos1a8c2kvkstp748xfa28h2mz2shkc9z75yalc02k";
 
 function App() {
   const [keplrConnected, setKeplrConnected] = useState(false);
   const [currentAccount, setCurrentAccount] = useState("");
-  const [balances, setBalances] = useState({}); 
+  const [balances, setBalances] = useState({});
   const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(false); 
-  
+  const [loading, setLoading] = useState(false);
 
-  const accounts = {
-    account1: "cosmos170exjq76z8htqpq7xkfza25q64ynwcptnwxr8h",
-    account2: "cosmos153u93q2wazpc8ph44n0mn0r2csqszqzsrvhnm2",
-    account3: "cosmos1a8c2kvkstp748xfa28h2mz2shkc9z75yalc02k",
-  };
-
-  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });  
+  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });
   const [multisigAddr, setMultisigAddr] = useState("");
   const [unsignedTxData, setUnsignedTxData] = useState(null);
   const [signedTxs, setSignedTxs] = useState([]);
-  const [recipient, setRecipient] = useState(accounts.account3);
+  const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
   const [amount, setAmount] = useState("1000");
-  const [txHash, setTxHash] = useState("");
 
   useEffect(() => {
     checkKeplr();
   }, []);
 
-  const checkKeplr = async () => {
+  const checkKeplr = () => {
     if (!window.keplr) {
       setStatus("⚠️ Please install Keplr wallet extension");
       return;
@@ -90,20 +52,14 @@ function App() {
   const connectKeplr = async () => {
     try {
       setLoading(true);
-      setStatus("Adding Cosmos testnet to Keplr...");
+      setStatus("Connecting to Keplr...");
 
       if (!window.keplr) {
         setStatus("Keplr not found");
         return;
       }
 
-      try {
-        await window.keplr.experimentalSuggestChain(testnetChainInfo);
-      } catch (error) {
-        console.log("Chain already exists or rejected:", error);
-      }
- 
-      const key = await window.keplr.getKey(TESTNET_CHAIN_ID); 
+      const key = await window.keplr.getKey(TESTNET_CHAIN_ID);
       setCurrentAccount(key.bech32Address);
       setKeplrConnected(true);
       setStatus(`✓ Connected: ${key.bech32Address}`);
@@ -126,15 +82,14 @@ function App() {
         return;
       }
       const data = await response.json();
-      const balanceList = data.balances || [];
-      setBalances((prev) => ({ ...prev, [address]: balanceList }));
+      setBalances((prev) => ({ ...prev, [address]: data.balances || [] }));
     } catch (error) {
       console.error("Balance fetch error:", error);
       setBalances((prev) => ({ ...prev, [address]: [] }));
     }
   };
 
-  const collectPubKey = async (accountNum) => { 
+  const collectPubKey = async (accountNum) => {
     if (!keplrConnected) {
       setStatus("❌ Please connect Keplr first");
       return;
@@ -144,30 +99,21 @@ function App() {
       setLoading(true);
       const key = await window.keplr.getKey(TESTNET_CHAIN_ID);
       const pubKeyBase64 = toBase64(key.pubKey);
-      const address = key.bech32Address;
-       
-
       const keyName = `acc${accountNum}`;
 
-      if (pubKeys[keyName] && pubKeys[keyName] === pubKeyBase64) {
-        
+      if (pubKeys[keyName] === pubKeyBase64) {
         setStatus(`⚠️ Account ${accountNum} key already collected`);
-        setLoading(false);
         return;
       }
 
       setPubKeys((prev) => ({
         ...prev,
         [keyName]: pubKeyBase64,
-        [`${keyName}_address`]: address,
-        [`${keyName}_bytes`]: key.pubKey, // ADD THIS LINE - store raw bytes
+        [`${keyName}_address`]: key.bech32Address,
       }));
 
       setStatus(
-        `✓ Public key collected for Account ${accountNum}\nAddress: ${address}\nPubKey: ${pubKeyBase64.slice(
-          0,
-          40
-        )}...`
+        `✓ Public key collected for Account ${accountNum}\nAddress: ${key.bech32Address}`
       );
     } catch (error) {
       setStatus(`❌ Error collecting key: ${error.message}`);
@@ -175,6 +121,7 @@ function App() {
       setLoading(false);
     }
   };
+
   const createMultisig = async () => {
     try {
       setLoading(true);
@@ -182,85 +129,53 @@ function App() {
 
       if (!pubKeys.acc1 || !pubKeys.acc2) {
         setStatus("❌ Please collect public keys from both accounts first");
-        setLoading(false);
         return;
       }
 
       if (pubKeys.acc1 === pubKeys.acc2) {
         setStatus(
-          "❌ Error: Both keys are identical. Please switch to a different account in Keplr before collecting the second key."
+          "❌ Error: Both keys are identical. Please switch to a different account in Keplr."
         );
-        setLoading(false);
         return;
       }
 
-      const pubKey1Bytes = Uint8Array.from(atob(pubKeys.acc1), (c) =>
-        c.charCodeAt(0)
-      );
-     
-      const pubKey2Bytes = Uint8Array.from(atob(pubKeys.acc2), (c) =>
-        c.charCodeAt(0)
-      );
+      const pubkey1 = {
+        type: "tendermint/PubKeySecp256k1",
+        value: pubKeys.acc1,
+      };
 
-      const multisigAddr = await createProperMultisigAddress(
-        pubKey1Bytes,
-        pubKey2Bytes
-      );
- 
+      const pubkey2 = {
+        type: "tendermint/PubKeySecp256k1",
+        value: pubKeys.acc2,
+      };
 
-      setMultisigAddr(multisigAddr);
-      setStatus(
-        `✓ Multisig created: ${multisigAddr}\n\n ${balances}?`
-      );
+      const multisigPubkey = {
+        type: "tendermint/PubKeyMultisigThreshold",
+        value: {
+          threshold: "2",
+          pubkeys: [pubkey1, pubkey2],
+        },
+      };
 
-      setTimeout(() => fetchBalance(multisigAddr), 1000);
+      const address = pubkeyToAddress(multisigPubkey, "cosmos");
+
+      setPubKeys((prev) => ({
+        ...prev,
+        multisigPubkey,
+        pubkey1,
+        pubkey2,
+      }));
+
+      setMultisigAddr(address);
+      setStatus(`✓ Multisig created: ${address}`);
+
+      setTimeout(() => fetchBalance(address), 1000);
     } catch (error) {
-      console.log(error);
       setStatus(`❌ Error: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
-
-  const createProperMultisigAddress = async (pubKey1, pubKey2) => {
-    // Import these at the top if not already:
-    // import { Secp256k1Pubkey, MultisigThresholdPubkey } from "@cosmjs/amino";
-
-    // Create individual pubkeys
-    const pubkey1 = {
-      type: "tendermint/PubKeySecp256k1",
-      value: toBase64(pubKey1),
-    };
-
-    const pubkey2 = {
-      type: "tendermint/PubKeySecp256k1",
-      value: toBase64(pubKey2),
-    };
-
-    // Create proper multisig pubkey structure
-    const multisigPubkey = {
-      type: "tendermint/PubKeyMultisigThreshold",
-      value: {
-        threshold: "2",
-        pubkeys: [pubkey1, pubkey2],
-      },
-    };
-
-    // Use pubkeyToAddress to get the address
-    const address = pubkeyToAddress(multisigPubkey, "cosmos");
-
-    // Store the multisig pubkey for later use
-    setPubKeys((prev) => ({
-      ...prev,
-      multisigPubkey: multisigPubkey,
-      pubkey1: pubkey1,
-      pubkey2: pubkey2,
-    }));
-
-    return address;
-  };
-
-  
 
   const generateTx = async () => {
     try {
@@ -269,22 +184,17 @@ function App() {
 
       if (!multisigAddr) {
         setStatus("❌ Create multisig account first");
-        setLoading(false);
         return;
       }
 
       const client = await StargateClient.connect(TESTNET_RPC);
-   
       const account = await client.getAccount(multisigAddr);
-       
 
       if (!account) {
         setStatus("❌ Multisig account not found. Send tokens to it first!");
-        setLoading(false);
         return;
       }
 
-      // Create the sign doc with proper types
       const signDoc = {
         chainId: TESTNET_CHAIN_ID,
         accountNumber: Number(account.accountNumber),
@@ -304,7 +214,8 @@ function App() {
           },
         ],
         memo: "Multisig transaction",
-      }; 
+      };
+
       setUnsignedTxData(signDoc);
       setStatus(
         "✓ Transaction generated! Now collect signatures from both accounts."
@@ -323,27 +234,18 @@ function App() {
 
       if (!unsignedTxData) {
         setStatus("❌ Generate transaction first");
-        setLoading(false);
         return;
       }
 
       const key = await window.keplr.getKey(TESTNET_CHAIN_ID);
 
-      const alreadySigned = signedTxs.find(
-        (s) => s.signer === key.bech32Address
-      );
-      if (alreadySigned) {
+      if (signedTxs.find((s) => s.signer === key.bech32Address)) {
         setStatus(
-          `⚠️ This account (${key.bech32Address.slice(
-            0,
-            20
-          )}...) already signed!`
+          `⚠️ This account (${key.bech32Address.slice(0, 20)}...) already signed!`
         );
-        setLoading(false);
         return;
       }
 
-      // Create amino sign doc for Keplr - must match exactly
       const aminoSignDoc = {
         chain_id: unsignedTxData.chainId,
         account_number: String(unsignedTxData.accountNumber),
@@ -361,12 +263,12 @@ function App() {
         ],
         memo: unsignedTxData.memo,
       };
- 
+
       const signResponse = await window.keplr.signAmino(
         TESTNET_CHAIN_ID,
         key.bech32Address,
         aminoSignDoc
-      ); 
+      );
 
       const signature = {
         signer: key.bech32Address,
@@ -375,16 +277,13 @@ function App() {
         signedDoc: signResponse.signed,
       };
 
-      const newSigs = [...signedTxs, signature]; 
+      const newSigs = [...signedTxs, signature];
       setSignedTxs(newSigs);
       setStatus(
-        `✓ Signature collected from ${key.bech32Address.slice(0, 20)}... (${
-          newSigs.length
-        }/2)`
+        `✓ Signature collected from ${key.bech32Address.slice(0, 20)}... (${newSigs.length}/2)`
       );
     } catch (error) {
       setStatus(`❌ Error: ${error.message}`);
-      console.error("Sign error:", error);
     } finally {
       setLoading(false);
     }
@@ -400,24 +299,20 @@ function App() {
       }
 
       const client = await StargateClient.connect(TESTNET_RPC);
-
       const accountOnChain = await client.getAccount(multisigAddr);
-      if (!accountOnChain)
-        throw new Error("❌ Multisig account not found on chain");
+      
+      if (!accountOnChain) {
+        throw new Error("Multisig account not found on chain");
+      }
 
-      const sequence = accountOnChain.sequence;
       const firstDoc = signedTxs[0].signedDoc;
 
-      
-
-      // 1. Create TxBody
+      // Create TxBody
       const msgSendEncoded = MsgSend.encode({
         fromAddress: multisigAddr,
         toAddress: recipient,
         amount: [{ denom: "uatom", amount: amount }],
       }).finish();
- 
-
 
       const txBody = TxBody.fromPartial({
         messages: [
@@ -428,19 +323,14 @@ function App() {
         ],
         memo: firstDoc.memo || "",
       });
- 
- 
+
       const txBodyBytes = TxBody.encode(txBody).finish();
 
-      // 2. Encode multisig pubkey
+      // Create AuthInfo
       const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
-      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
-
-      // 3. Create bitarray for CompactBitArray (2 signers = first 2 bits set)
       const bitArray = new Uint8Array(1);
-      bitArray[0] = 0b11000000; // First 2 bits set for 2 signatures
+      bitArray[0] = 0b11000000;
 
-      // 4. Create AuthInfo
       const authInfo = AuthInfo.fromPartial({
         signerInfos: [
           {
@@ -448,7 +338,7 @@ function App() {
             modeInfo: {
               multi: {
                 bitarray: {
-                  extraBitsStored: 2, // 2 signatures
+                  extraBitsStored: 2,
                   elems: bitArray,
                 },
                 modeInfos: [
@@ -457,7 +347,7 @@ function App() {
                 ],
               },
             },
-            sequence,
+            sequence: accountOnChain.sequence,
           },
         ],
         fee: {
@@ -471,48 +361,36 @@ function App() {
 
       const authInfoBytes = AuthInfo.encode(authInfo).finish();
 
-      // 5. Collect signatures in the correct order
-      const orderedSignatures = [];
-
-      for (let i = 0; i < multisigPubkeys.length; i++) {
-        const pubkeyInMultisig = multisigPubkeys[i];
-
+      // Collect ordered signatures
+      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
+      const orderedSignatures = multisigPubkeys.map((pubkeyInMultisig, i) => {
         const matchingSig = signedTxs.find(
           (s) => s.pubKey === pubkeyInMultisig.value
         );
-
         if (!matchingSig) {
           throw new Error(`Missing signature for pubkey at index ${i}`);
         }
+        return fromBase64(matchingSig.signature);
+      });
 
-        orderedSignatures.push(fromBase64(matchingSig.signature));
-      }
-
-      // 6. Create proper MultiSignature protobuf structure
+      // Create MultiSignature
       const multiSignature = MultiSignature.fromPartial({
         signatures: orderedSignatures,
       });
 
-      // Encode the MultiSignature
-      const multisigSignatureBytes =
-        MultiSignature.encode(multiSignature).finish();
+      const multisigSignatureBytes = MultiSignature.encode(multiSignature).finish();
 
-      // 7. Create TxRaw
+      // Create and broadcast TxRaw
       const txRaw = TxRaw.fromPartial({
         bodyBytes: txBodyBytes,
         authInfoBytes: authInfoBytes,
-        signatures: [multisigSignatureBytes], // Encoded MultiSignature
+        signatures: [multisigSignatureBytes],
       });
 
       const txBytes = TxRaw.encode(txRaw).finish();
-
-      
-      // 8. Broadcast
       const txResult = await client.broadcastTx(txBytes);
 
       if (txResult.code === 0) {
-        setTxHash(txResult.transactionHash);
-
         setStatus({
           success: true,
           txHash: txResult.transactionHash,
@@ -530,8 +408,7 @@ function App() {
         throw new Error(`Transaction failed: ${txResult.rawLog}`);
       }
     } catch (error) {
-      console.error("Full error:", error);
-      console.error("Error stack:", error.stack);
+      console.error("Broadcast error:", error);
       setStatus(`❌ Broadcast error: ${error.message}`);
     } finally {
       setLoading(false);
@@ -543,6 +420,11 @@ function App() {
     setStatus("✓ Copied to clipboard!");
   };
 
+  const formatBalance = (balance) => {
+    if (!balance || balance.length === 0) return null;
+    return (parseInt(balance[0]?.amount || 0) / 1000000).toFixed(6);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 p-4 sm:p-8">
       <div className="max-w-5xl mx-auto">
@@ -550,29 +432,29 @@ function App() {
           <div className="flex items-center gap-3 mb-6">
             <Users className="w-8 h-8 text-purple-600" />
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
-              Real Cosmos Multisig
+              Cosmos Multisig (2-of-2)
             </h1>
           </div>
+
           {status.txHash ? (
-            <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-blue-800 whitespace-pre-wrap break-words">
-                  <span>
-                    ✅ Transaction successful! <br />
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-green-800">
+                  <p className="font-semibold">✅ Transaction successful!</p>
+                  <p className="mt-1">
                     TxHash:{" "}
                     <a
                       href={`https://explorer.polypore.xyz/provider/tx/${status.txHash}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ color: "#1a73e8", textDecoration: "underline" }}
+                      className="text-blue-600 underline break-all"
                     >
                       {status.txHash}
                     </a>
-                    <br />
-                    Height: {status.height}
-                  </span>
-                </p>
+                  </p>
+                  <p>Height: {status.height}</p>
+                </div>
               </div>
             </div>
           ) : (
@@ -590,7 +472,7 @@ function App() {
             <button
               onClick={connectKeplr}
               disabled={loading}
-              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
             >
               <Wallet className="w-5 h-5" />
               {loading ? "Connecting..." : "Connect Keplr Wallet"}
@@ -607,29 +489,24 @@ function App() {
                   </p>
                   <button
                     onClick={() => copyToClipboard(currentAccount)}
-                    className="p-2 hover:bg-gray-200 rounded"
+                    className="p-2 hover:bg-gray-200 rounded transition-colors"
+                    title="Copy address"
                   >
                     <Copy className="w-4 h-4 text-gray-600" />
                   </button>
                 </div>
-                {balances[currentAccount] &&
-                balances[currentAccount].length > 0 ? (
-                  <p className="text-sm text-gray-600 mt-2">
-                    Balance:{" "}
-                    {(
-                      parseInt(balances[currentAccount][0]?.amount || 0) /
-                      1000000
-                    ).toFixed(6)}{" "}
-                    ATOM
-                  </p>
-                ) : balances[currentAccount] !== undefined ? (
-                  <p className="text-sm text-orange-600 mt-2">
-                    No balance - get tokens from faucet
-                  </p>
+                {balances[currentAccount] ? (
+                  formatBalance(balances[currentAccount]) ? (
+                    <p className="text-sm text-gray-600 mt-2">
+                      Balance: {formatBalance(balances[currentAccount])} ATOM
+                    </p>
+                  ) : (
+                    <p className="text-sm text-orange-600 mt-2">
+                      No balance - get tokens from faucet
+                    </p>
+                  )
                 ) : (
-                  <p className="text-sm text-gray-500 mt-2">
-                    Loading balance...
-                  </p>
+                  <p className="text-sm text-gray-500 mt-2">Loading balance...</p>
                 )}
               </div>
 
@@ -638,53 +515,29 @@ function App() {
                   Step 1: Collect Public Keys
                 </h3>
                 <div className="space-y-3">
-                  <div>
-                    <button
-                      onClick={() => collectPubKey(1)}
-                      disabled={loading || pubKeys.acc1}
-                      className="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50"
-                    >
-                      {pubKeys.acc1
-                        ? "✓ Account 1 Key Collected"
-                        : "Collect Account 1 Public Key"}
-                    </button>
-                    {pubKeys.acc1 && (
-                      <div className="mt-2 text-xs bg-green-50 p-2 rounded">
-                        <p className="text-green-700">
-                          <strong>Address:</strong> {pubKeys.acc1_address}
-                        </p>
-                        <p className="text-green-600 font-mono break-all">
-                          <strong>PubKey:</strong> {pubKeys.acc1.slice(0, 40)}
-                          ...
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  {[1, 2].map((num) => (
+                    <div key={num}>
+                      <button
+                        onClick={() => collectPubKey(num)}
+                        disabled={loading || pubKeys[`acc${num}`]}
+                        className="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                      >
+                        {pubKeys[`acc${num}`]
+                          ? `✓ Account ${num} Key Collected`
+                          : `Collect Account ${num} Public Key`}
+                      </button>
+                      {pubKeys[`acc${num}`] && (
+                        <div className="mt-2 text-xs bg-green-50 p-2 rounded">
+                          <p className="text-green-700 break-all">
+                            <strong>Address:</strong> {pubKeys[`acc${num}_address`]}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                   <div className="text-sm text-gray-600 bg-yellow-50 p-3 rounded border border-yellow-200">
                     <strong>Important:</strong> Switch to a different account in
                     Keplr wallet before collecting Account 2 key!
-                  </div>
-                  <div>
-                    <button
-                      onClick={() => collectPubKey(2)}
-                      disabled={loading || pubKeys.acc2 || !pubKeys.acc1}
-                      className="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50"
-                    >
-                      {pubKeys.acc2
-                        ? "✓ Account 2 Key Collected"
-                        : "Collect Account 2 Public Key"}
-                    </button>
-                    {pubKeys.acc2 && (
-                      <div className="mt-2 text-xs bg-green-50 p-2 rounded">
-                        <p className="text-green-700">
-                          <strong>Address:</strong> {pubKeys.acc2_address}
-                        </p>
-                        <p className="text-green-600 font-mono break-all">
-                          <strong>PubKey:</strong> {pubKeys.acc2.slice(0, 40)}
-                          ...
-                        </p>
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
@@ -698,11 +551,9 @@ function App() {
                   disabled={
                     loading || !pubKeys.acc1 || !pubKeys.acc2 || multisigAddr
                   }
-                  className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
-                  {multisigAddr
-                    ? "✓ Multisig Created"
-                    : "Create Multisig (2-of-2)"}
+                  {multisigAddr ? "✓ Multisig Created" : "Create Multisig (2-of-2)"}
                 </button>
                 {multisigAddr && (
                   <div className="mt-3 p-3 bg-green-50 rounded">
@@ -715,25 +566,22 @@ function App() {
                       </p>
                       <button
                         onClick={() => copyToClipboard(multisigAddr)}
-                        className="p-2 hover:bg-green-100 rounded"
+                        className="p-2 hover:bg-green-100 rounded transition-colors"
+                        title="Copy address"
                       >
                         <Copy className="w-4 h-4 text-green-700" />
                       </button>
                     </div>
-                    {balances[multisigAddr] &&
-                    balances[multisigAddr].length > 0 ? (
-                      <p className="text-sm text-green-700 mt-2">
-                        Balance:{" "}
-                        {(
-                          parseInt(balances[multisigAddr][0]?.amount || 0) /
-                          1000000
-                        ).toFixed(6)}{" "}
-                        ATOM
-                      </p>
-                    ) : balances[multisigAddr] !== undefined ? (
-                      <p className="text-sm text-orange-600 mt-2">
-                        ⚠️ Send tokens to multisig from faucet!
-                      </p>
+                    {balances[multisigAddr] ? (
+                      formatBalance(balances[multisigAddr]) ? (
+                        <p className="text-sm text-green-700 mt-2">
+                          Balance: {formatBalance(balances[multisigAddr])} ATOM
+                        </p>
+                      ) : (
+                        <p className="text-sm text-orange-600 mt-2">
+                          ⚠️ Send tokens to multisig from faucet!
+                        </p>
+                      )
                     ) : (
                       <p className="text-sm text-gray-500 mt-2">
                         Checking balance...
@@ -757,7 +605,7 @@ function App() {
                         type="text"
                         value={recipient}
                         onChange={(e) => setRecipient(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                       />
                     </div>
                     <div>
@@ -768,13 +616,13 @@ function App() {
                         type="number"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                       />
                     </div>
                     <button
                       onClick={generateTx}
                       disabled={loading || unsignedTxData}
-                      className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                      className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
                     >
                       {unsignedTxData
                         ? "✓ Transaction Generated"
@@ -792,7 +640,7 @@ function App() {
                   <button
                     onClick={signTx}
                     disabled={loading || signedTxs.length >= 2}
-                    className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 mb-3"
+                    className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 transition-colors mb-3"
                   >
                     Sign with Current Account
                   </button>
@@ -827,21 +675,11 @@ function App() {
                   <button
                     onClick={broadcastTx}
                     disabled={loading}
-                    className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
                   >
                     <Send className="w-5 h-5" />
                     {loading ? "Broadcasting..." : "Broadcast Transaction"}
                   </button>
-                  {txHash && (
-                    <div className="mt-3 p-3 bg-green-50 rounded">
-                      <p className="text-sm font-medium text-green-800">
-                        Transaction Hash:
-                      </p>
-                      <p className="text-xs font-mono text-green-700 break-all">
-                        {txHash}
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -858,8 +696,6 @@ function App() {
                   4. Generate transaction and collect 2 signatures
                   <br />
                   5. Broadcast the multisig transaction
-                  <br />
-                   
                 </p>
               </div>
             </div>

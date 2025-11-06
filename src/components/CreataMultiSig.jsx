@@ -8,63 +8,51 @@ import {
   Copy,
 } from "lucide-react";
 
+import {
+  SigningStargateClient,
+  StargateClient,
+  coins,
+  makeMultisignedTx,
+} from "@cosmjs/stargate";
+import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
+import { makeMultisignedTxBytes } from "@cosmjs/stargate";
+
 import { encodePubkey } from "@cosmjs/proto-signing";
-import { pubkeyToAddress } from "@cosmjs/amino";
-import { StargateClient } from "@cosmjs/stargate";
+import { pubkeyToAddress, Secp256k1HdWallet } from "@cosmjs/amino";
 import { fromBase64, toBase64 } from "@cosmjs/encoding";
+
+
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
+
+
 import { TxRaw, TxBody, AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 import { SignMode } from "cosmjs-types/cosmos/tx/signing/v1beta1/signing";
 import { MultiSignature } from "cosmjs-types/cosmos/crypto/multisig/v1beta1/multisig";
 
-const TESTNET_CHAIN_ID = "provider";
-const TESTNET_RPC = "https://rpc.provider-sentry-01.ics-testnet.polypore.xyz";
-const TESTNET_REST = "https://rest.provider-sentry-01.ics-testnet.polypore.xyz";
+const ioCreata = require("io-creata-js");
+import * as secp256k1 from "secp256k1";
+import { stringToPath } from "@cosmjs/crypto";
 
-const testnetChainInfo = {
-  chainId: TESTNET_CHAIN_ID,
-  chainName: "Cosmos Testnet",
-  rpc: TESTNET_RPC,
-  rest: TESTNET_REST,
-  bip44: { coinType: 118 },
-  bech32Config: {
-    bech32PrefixAccAddr: "cosmos",
-    bech32PrefixAccPub: "cosmospub",
-    bech32PrefixValAddr: "cosmosvaloper",
-    bech32PrefixValPub: "cosmosvaloperpub",
-    bech32PrefixConsAddr: "cosmosvalcons",
-    bech32PrefixConsPub: "cosmosvalconspub",
-  },
-  currencies: [
-    { coinDenom: "ATOM", coinMinimalDenom: "uatom", coinDecimals: 6 },
-  ],
-  feeCurrencies: [
-    {
-      coinDenom: "ATOM",
-      coinMinimalDenom: "uatom",
-      coinDecimals: 6,
-      gasPriceStep: { low: 0.01, average: 0.025, high: 0.04 },
-    },
-  ],
-  stakeCurrency: {
-    coinDenom: "ATOM",
-    coinMinimalDenom: "uatom",
-    coinDecimals: 6,
-  },
-};
+const TESTNET_CHAIN_ID = "local-testnet";
+const TESTNET_RPC = "https://node.testnet.creatachain.com";
+const TESTNET_REST = "https://node.testnet.creatachain.com";
+const mnemonic =
+  "must toilet green moral dilemma layer vacant home bomb ready leader say";
+
+const creata = ioCreata.network(TESTNET_RPC, TESTNET_CHAIN_ID);
+creata.setPath("m/44'/118'/0'/0/0");
 
 function App() {
   const [keplrConnected, setKeplrConnected] = useState(false);
   const [currentAccount, setCurrentAccount] = useState("");
-  const [balances, setBalances] = useState({}); 
+  const [balances, setBalances] = useState({});
   const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(false); 
-  
+  const [loading, setLoading] = useState(false);
 
   const accounts = {
-    account1: "cosmos170exjq76z8htqpq7xkfza25q64ynwcptnwxr8h",
-    account2: "cosmos153u93q2wazpc8ph44n0mn0r2csqszqzsrvhnm2",
-    account3: "cosmos1a8c2kvkstp748xfa28h2mz2shkc9z75yalc02k",
+    account1: "creata1yr0mfycrgf7w569h3zlk43szf8304y6kl9vyhd",
+    account2: "creata1gfxmdusg3pz2szggzjp0rr8g5e40vsw9ahz5zs",
+    account3: "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu",
   };
 
   const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });  
@@ -75,41 +63,33 @@ function App() {
   const [amount, setAmount] = useState("1000");
   const [txHash, setTxHash] = useState("");
 
-  useEffect(() => {
-    checkKeplr();
-  }, []);
+  
 
-  const checkKeplr = async () => {
-    if (!window.keplr) {
-      setStatus("⚠️ Please install Keplr wallet extension");
-      return;
-    }
-    setStatus("✓ Keplr detected");
-  };
+  
 
   const connectKeplr = async () => {
     try {
       setLoading(true);
       setStatus("Adding Cosmos testnet to Keplr...");
 
-      if (!window.keplr) {
-        setStatus("Keplr not found");
+      if (!window.creatachain) {
+        setStatus("creatachain not found");
         return;
       }
 
       try {
-        await window.keplr.experimentalSuggestChain(testnetChainInfo);
       } catch (error) {
         console.log("Chain already exists or rejected:", error);
       }
- 
-      const key = await window.keplr.getKey(TESTNET_CHAIN_ID); 
-      setCurrentAccount(key.bech32Address);
-      setKeplrConnected(true);
-      setStatus(`✓ Connected: ${key.bech32Address}`);
 
-      await fetchBalance(key.bech32Address);
+      const address = creata.getAddress(mnemonic);
+      setCurrentAccount(address);
+      setKeplrConnected(true);
+      setStatus(`✓ Connected: ${address}`);
+
+      await fetchBalance(address);
     } catch (error) {
+      console.log(error);
       setStatus(`❌ Error: ${error.message}`);
     } finally {
       setLoading(false);
@@ -118,39 +98,44 @@ function App() {
 
   const fetchBalance = async (address) => {
     try {
-      const response = await fetch(
-        `${TESTNET_REST}/cosmos/bank/v1beta1/balances/${address}`
-      );
+      const response = await fetch(`${TESTNET_REST}/bank/balances/${address}`);
       if (!response.ok) {
         setBalances((prev) => ({ ...prev, [address]: [] }));
         return;
       }
       const data = await response.json();
-      const balanceList = data.balances || [];
-      setBalances((prev) => ({ ...prev, [address]: balanceList }));
+
+      setBalances((prev) => ({ ...prev, [address]: data?.result[0]?.amount }));
     } catch (error) {
       console.error("Balance fetch error:", error);
       setBalances((prev) => ({ ...prev, [address]: [] }));
     }
   };
 
-  const collectPubKey = async (accountNum) => { 
+  const collectPubKey = async (accountNum) => {
     if (!keplrConnected) {
-      setStatus("❌ Please connect Keplr first");
+      setStatus("❌ Please connect creata first");
       return;
     }
+    const creata = ioCreata.network(TESTNET_RPC, TESTNET_CHAIN_ID);
+    creata.setPath(`m/44'/118'/${accountNum - 1}'/0/0`);
+
+    const address = creata.getAddress(mnemonic);
+    const ecpairPriv = creata.getECPairPriv(mnemonic);
+    const pubKeyUint8 = secp256k1.publicKeyCreate(ecpairPriv, false);
+
+    console.log("ecpairPriv",ecpairPriv)
+    console.log("pubKeyUint8",pubKeyUint8)
 
     try {
       setLoading(true);
-      const key = await window.keplr.getKey(TESTNET_CHAIN_ID);
-      const pubKeyBase64 = toBase64(key.pubKey);
-      const address = key.bech32Address;
-       
 
       const keyName = `acc${accountNum}`;
 
-      if (pubKeys[keyName] && pubKeys[keyName] === pubKeyBase64) {
-        
+      if (
+        pubKeys[keyName] &&
+        pubKeys[keyName] === Buffer.from(pubKeyUint8).toString("hex")
+      ) {
         setStatus(`⚠️ Account ${accountNum} key already collected`);
         setLoading(false);
         return;
@@ -158,16 +143,17 @@ function App() {
 
       setPubKeys((prev) => ({
         ...prev,
-        [keyName]: pubKeyBase64,
+        [keyName]: Buffer.from(pubKeyUint8).toString("hex"),
         [`${keyName}_address`]: address,
-        [`${keyName}_bytes`]: key.pubKey, // ADD THIS LINE - store raw bytes
+        [`${keyName}_bytes`]: pubKeyUint8, // ADD THIS LINE - store raw bytes
       }));
 
       setStatus(
-        `✓ Public key collected for Account ${accountNum}\nAddress: ${address}\nPubKey: ${pubKeyBase64.slice(
-          0,
-          40
-        )}...`
+        `✓ Public key collected for Account ${accountNum}\nAddress: ${address}\nPubKey: ${Buffer.from(
+          pubKeyUint8
+        )
+          .toString("hex")
+          .slice(0, 40)}...`
       );
     } catch (error) {
       setStatus(`❌ Error collecting key: ${error.message}`);
@@ -197,7 +183,7 @@ function App() {
       const pubKey1Bytes = Uint8Array.from(atob(pubKeys.acc1), (c) =>
         c.charCodeAt(0)
       );
-     
+
       const pubKey2Bytes = Uint8Array.from(atob(pubKeys.acc2), (c) =>
         c.charCodeAt(0)
       );
@@ -206,12 +192,8 @@ function App() {
         pubKey1Bytes,
         pubKey2Bytes
       );
- 
-
       setMultisigAddr(multisigAddr);
-      setStatus(
-        `✓ Multisig created: ${multisigAddr}\n\n ${balances}?`
-      );
+      setStatus(`✓ Multisig created: ${multisigAddr}\n\n ${balances}?`);
 
       setTimeout(() => fetchBalance(multisigAddr), 1000);
     } catch (error) {
@@ -247,7 +229,7 @@ function App() {
     };
 
     // Use pubkeyToAddress to get the address
-    const address = pubkeyToAddress(multisigPubkey, "cosmos");
+    const address = pubkeyToAddress(multisigPubkey, "creata");
 
     // Store the multisig pubkey for later use
     setPubKeys((prev) => ({
@@ -260,8 +242,6 @@ function App() {
     return address;
   };
 
-  
-
   const generateTx = async () => {
     try {
       setLoading(true);
@@ -273,122 +253,142 @@ function App() {
         return;
       }
 
-      const client = await StargateClient.connect(TESTNET_RPC);
-   
-      const account = await client.getAccount(multisigAddr);
-       
+      const response = await fetch(
+        `${TESTNET_REST}/auth/accounts/${multisigAddr}`
+      );
+      const data = await response.json();
+      // Check if using legacy or modern Cosmos format
+      const result = data.result || data.account || {};
+      const value = result.value || result.base_account || result || {};
 
-      if (!account) {
-        setStatus("❌ Multisig account not found. Send tokens to it first!");
-        setLoading(false);
-        return;
-      }
+      const accountNumber =
+        value.account_number || value.base_account?.account_number || "N/A";
+
+      const sequence = value.sequence || value.base_account?.sequence || "0";
 
       // Create the sign doc with proper types
       const signDoc = {
         chainId: TESTNET_CHAIN_ID,
-        accountNumber: Number(account.accountNumber),
-        sequence: Number(account.sequence),
+        accountNumber: Number(accountNumber),
+        sequence: Number(sequence),
         fee: {
-          amount: [{ denom: "uatom", amount: "5000" }],
+          amount: [{ denom: "ucta", amount: "5000" }],
           gas: "200000",
         },
         msgs: [
           {
-            typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+            typeUrl: "/creata.bank.v1beta1.MsgSend",
             value: {
               fromAddress: multisigAddr,
               toAddress: recipient,
-              amount: [{ denom: "uatom", amount: amount }],
+              amount: [{ denom: "ucta", amount: amount }],
             },
           },
         ],
         memo: "Multisig transaction",
-      }; 
+      };
+
       setUnsignedTxData(signDoc);
       setStatus(
         "✓ Transaction generated! Now collect signatures from both accounts."
       );
     } catch (error) {
+      console.log("error while generate tx ", error);
       setStatus(`❌ Error: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const signTx = async () => {
-    try {
-      setLoading(true);
-      setStatus("Requesting signature from Keplr...");
 
-      if (!unsignedTxData) {
-        setStatus("❌ Generate transaction first");
-        setLoading(false);
-        return;
-      }
 
-      const key = await window.keplr.getKey(TESTNET_CHAIN_ID);
 
-      const alreadySigned = signedTxs.find(
-        (s) => s.signer === key.bech32Address
-      );
-      if (alreadySigned) {
-        setStatus(
-          `⚠️ This account (${key.bech32Address.slice(
-            0,
-            20
-          )}...) already signed!`
-        );
-        setLoading(false);
-        return;
-      }
 
-      // Create amino sign doc for Keplr - must match exactly
-      const aminoSignDoc = {
-        chain_id: unsignedTxData.chainId,
-        account_number: String(unsignedTxData.accountNumber),
-        sequence: String(unsignedTxData.sequence),
-        fee: unsignedTxData.fee,
-        msgs: [
-          {
-            type: "cosmos-sdk/MsgSend",
-            value: {
-              from_address: unsignedTxData.msgs[0].value.fromAddress,
-              to_address: unsignedTxData.msgs[0].value.toAddress,
-              amount: unsignedTxData.msgs[0].value.amount,
-            },
+
+
+
+
+
+
+const signTx = async () => {
+  try {
+    setLoading(true);
+    setStatus("Requesting signature from Keplr...");
+
+    // Create wallet with multiple accounts
+    const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
+      prefix: "creata",
+      hdPaths: [
+        stringToPath("m/44'/118'/0'/0/0"), // Account 1
+        stringToPath("m/44'/118'/0'/0/1"), // Account 2
+        stringToPath("m/44'/118'/0'/0/2"), // Account 3
+      ],
+    });
+
+    const accounts = await wallet.getAccounts();
+
+
+    // Create amino sign doc
+    const aminoSignDoc = {
+      chain_id: unsignedTxData.chainId,
+      account_number: String(unsignedTxData.accountNumber),
+      sequence: String(unsignedTxData.sequence),
+      fee: unsignedTxData.fee,
+      msgs: [
+        {
+          type: "creata-sdk/MsgSend",
+          value: {
+            from_address: unsignedTxData.msgs[0].value.fromAddress,
+            to_address: unsignedTxData.msgs[0].value.toAddress,
+            amount: unsignedTxData.msgs[0].value.amount,
           },
-        ],
-        memo: unsignedTxData.memo,
-      };
- 
-      const signResponse = await window.keplr.signAmino(
-        TESTNET_CHAIN_ID,
-        key.bech32Address,
-        aminoSignDoc
-      ); 
+        },
+      ],
+      memo: unsignedTxData.memo,
+    };
 
-      const signature = {
-        signer: key.bech32Address,
-        pubKey: toBase64(key.pubKey),
-        signature: signResponse.signature.signature,
-        signedDoc: signResponse.signed,
-      };
+    // Sign with first two accounts
+    const signResponse1 = await wallet.signAmino(
+      accounts[0].address,
+      aminoSignDoc
+    );
+    const signResponse2 = await wallet.signAmino(
+      accounts[1].address,
+      aminoSignDoc
+    );
 
-      const newSigs = [...signedTxs, signature]; 
-      setSignedTxs(newSigs);
-      setStatus(
-        `✓ Signature collected from ${key.bech32Address.slice(0, 20)}... (${
-          newSigs.length
-        }/2)`
-      );
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
-      console.error("Sign error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    // Create signature objects
+    const signatures = [
+      {
+        signer: accounts[0].address,
+        pubKey: toBase64(accounts[0].pubkey),
+        signature: signResponse1.signature.signature,
+        signedDoc: signResponse1.signed,
+      },
+      {
+        signer: accounts[1].address,
+        pubKey: toBase64(accounts[1].pubkey),
+        signature: signResponse2.signature.signature,
+        signedDoc: signResponse2.signed,
+      },
+    ];
+
+    setSignedTxs([...signedTxs, ...signatures]);
+    console.log("[...signedTxs, ...signatures]",[...signedTxs, ...signatures])
+
+
+    setStatus(
+      `✓ Signature collected from ${pubKeys.acc1_address.slice(0, 20)}... (${
+        signedTxs.length
+      }/2)`
+    );
+  } catch (error) {
+    setStatus(`❌ Error: ${error.message}`);
+    console.error("Sign error:", error);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const broadcastTx = async () => {
     try {
@@ -399,22 +399,18 @@ function App() {
         throw new Error("Need at least 2 signatures for this multisig");
       }
 
-      const client = await StargateClient.connect(TESTNET_RPC);
-
-      const accountOnChain = await client.getAccount(multisigAddr);
-      if (!accountOnChain)
-        throw new Error("❌ Multisig account not found on chain");
-
-      const sequence = accountOnChain.sequence;
+      const res = await creata.getAccounts(multisigAddr);
+    
+      const sequence = res.result.value.sequence || 0; 
       const firstDoc = signedTxs[0].signedDoc;
 
-      
+     
 
       // 1. Create TxBody
       const msgSendEncoded = MsgSend.encode({
         fromAddress: multisigAddr,
         toAddress: recipient,
-        amount: [{ denom: "uatom", amount: amount }],
+        amount: [{ denom: "ucta", amount: amount }],
       }).finish();
  
 
@@ -422,7 +418,7 @@ function App() {
       const txBody = TxBody.fromPartial({
         messages: [
           {
-            typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+            typeUrl: "/creata.bank.v1beta1.MsgSend",
             value: msgSendEncoded,
           },
         ],
@@ -435,6 +431,8 @@ function App() {
       // 2. Encode multisig pubkey
       const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
       const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
+
+     
 
       // 3. Create bitarray for CompactBitArray (2 signers = first 2 bits set)
       const bitArray = new Uint8Array(1);
@@ -474,19 +472,20 @@ function App() {
       // 5. Collect signatures in the correct order
       const orderedSignatures = [];
 
-      for (let i = 0; i < multisigPubkeys.length; i++) {
-        const pubkeyInMultisig = multisigPubkeys[i];
+ 
+      for (let i = 0; i < multisigPubkeys.length; i++) { 
 
         const matchingSig = signedTxs.find(
-          (s) => s.pubKey === pubkeyInMultisig.value
+          (s) => s.pubKey
         );
 
-        if (!matchingSig) {
-          throw new Error(`Missing signature for pubkey at index ${i}`);
-        }
+
+        
 
         orderedSignatures.push(fromBase64(matchingSig.signature));
       }
+ 
+      
 
       // 6. Create proper MultiSignature protobuf structure
       const multiSignature = MultiSignature.fromPartial({
@@ -504,11 +503,21 @@ function App() {
         signatures: [multisigSignatureBytes], // Encoded MultiSignature
       });
 
+ 
       const txBytes = TxRaw.encode(txRaw).finish();
+      console.log("txBytes",txBytes)
+
 
       
       // 8. Broadcast
-      const txResult = await client.broadcastTx(txBytes);
+      //  const client = await StargateClient.connect(TESTNET_RPC);
+
+      //  console.log("client",client)
+
+      // return;
+       
+       const txResult = await creata.broadcast(txBytes);
+       
 
       if (txResult.code === 0) {
         setTxHash(txResult.transactionHash);
@@ -537,6 +546,48 @@ function App() {
       setLoading(false);
     }
   };
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
@@ -617,10 +668,9 @@ function App() {
                   <p className="text-sm text-gray-600 mt-2">
                     Balance:{" "}
                     {(
-                      parseInt(balances[currentAccount][0]?.amount || 0) /
-                      1000000
+                      parseInt(balances[currentAccount] || 0) / 1000000
                     ).toFixed(6)}{" "}
-                    ATOM
+                    CTA
                   </p>
                 ) : balances[currentAccount] !== undefined ? (
                   <p className="text-sm text-orange-600 mt-2">
@@ -720,15 +770,13 @@ function App() {
                         <Copy className="w-4 h-4 text-green-700" />
                       </button>
                     </div>
-                    {balances[multisigAddr] &&
-                    balances[multisigAddr].length > 0 ? (
+                    {balances[multisigAddr] ? (
                       <p className="text-sm text-green-700 mt-2">
                         Balance:{" "}
                         {(
-                          parseInt(balances[multisigAddr][0]?.amount || 0) /
-                          1000000
+                          parseInt(balances[multisigAddr] || 0) / 1000000
                         ).toFixed(6)}{" "}
-                        ATOM
+                        CTA
                       </p>
                     ) : balances[multisigAddr] !== undefined ? (
                       <p className="text-sm text-orange-600 mt-2">
@@ -762,7 +810,7 @@ function App() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Amount (uatom)
+                        Amount (ucta)
                       </label>
                       <input
                         type="number"
@@ -859,7 +907,6 @@ function App() {
                   <br />
                   5. Broadcast the multisig transaction
                   <br />
-                   
                 </p>
               </div>
             </div>

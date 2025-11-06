@@ -650,7 +650,7 @@ export default function CosmosMultisigReal() {
                 Keplr Wallet
               </a>
               <a
-                href="https://github.com/cosmos/gaia"
+                href="https://github.com/creata/gaia"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-purple-300 hover:text-purple-200 flex items-center gap-1"
