@@ -6,91 +6,87 @@ import {
   CheckCircle,
   Users,
   Copy,
+  Key,
 } from "lucide-react";
-
-import {
-  SigningStargateClient,
-  StargateClient,
-  coins,
-  makeMultisignedTx,
-} from "@cosmjs/stargate";
-import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
-import { makeMultisignedTxBytes } from "@cosmjs/stargate";
-
-import { encodePubkey } from "@cosmjs/proto-signing";
-import { pubkeyToAddress, Secp256k1HdWallet } from "@cosmjs/amino";
-import { fromBase64, toBase64 } from "@cosmjs/encoding";
-
-
-import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
-
-
-import { TxRaw, TxBody, AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx";
-import { SignMode } from "cosmjs-types/cosmos/tx/signing/v1beta1/signing";
-import { MultiSignature } from "cosmjs-types/cosmos/crypto/multisig/v1beta1/multisig";
-
-const ioCreata = require("io-creata-js");
-import * as secp256k1 from "secp256k1";
-import { stringToPath } from "@cosmjs/crypto";
+import { fromBase64, toBase64 } from "@creatajs/encoding";
+import { encodePubkey } from "@creatajs/proto-signing";
+import { SignMode } from "creatajs-types/creata/tx/signing/v1beta1/signing";
+import { MultiSignature } from "creatajs-types/creata/crypto/multisig/v1beta1/multisig";
+import { MsgSend } from "creatajs-types/creata/bank/v1beta1/tx";
+import { stringToPath } from "@creatajs/crypto";
+import { SigningCreataClient } from "@creatajs/stargate";
+import { AuthInfo, TxBody, TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
+import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
 
 const TESTNET_CHAIN_ID = "local-testnet";
-const TESTNET_RPC = "https://node.testnet.creatachain.com";
-const TESTNET_REST = "https://node.testnet.creatachain.com";
-const mnemonic =
+const TESTNET_RPC = "/rpc"; // Changed to use proxy
+const TESTNET_REST = "/rest"; // Changed to use proxy
+const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
+
+const MASTER_MNEMONIC =
   "must toilet green moral dilemma layer vacant home bomb ready leader say";
 
-const creata = ioCreata.network(TESTNET_RPC, TESTNET_CHAIN_ID);
-creata.setPath("m/44'/118'/0'/0/0");
-
 function App() {
-  const [keplrConnected, setKeplrConnected] = useState(false);
-  const [currentAccount, setCurrentAccount] = useState("");
+  const [wallets, setWallets] = useState({});
   const [balances, setBalances] = useState({});
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("Ready to initialize wallets");
   const [loading, setLoading] = useState(false);
 
-  const accounts = {
-    account1: "creata1yr0mfycrgf7w569h3zlk43szf8304y6kl9vyhd",
-    account2: "creata1gfxmdusg3pz2szggzjp0rr8g5e40vsw9ahz5zs",
-    account3: "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu",
-  };
-
-  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });  
+  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });
   const [multisigAddr, setMultisigAddr] = useState("");
   const [unsignedTxData, setUnsignedTxData] = useState(null);
   const [signedTxs, setSignedTxs] = useState([]);
-  const [recipient, setRecipient] = useState(accounts.account3);
+  const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
   const [amount, setAmount] = useState("1000");
-  const [txHash, setTxHash] = useState("");
 
-  
+  useEffect(() => {
+    initializeWallets();
+  }, []);
 
-  
-
-  const connectKeplr = async () => {
+  const initializeWallets = async () => {
     try {
       setLoading(true);
-      setStatus("Adding Cosmos testnet to Keplr...");
+      setStatus("Initializing wallets from master mnemonic...");
 
-      if (!window.creatachain) {
-        setStatus("creatachain not found");
-        return;
+      const walletInstances = {};
+
+      // Derive 3 accounts from the same mnemonic using different derivation paths
+      const accountNames = ["account_1", "account_2", "account_3"];
+
+      for (let i = 0; i < accountNames.length; i++) {
+        const name = accountNames[i];
+
+        // Create HD path string and convert to proper format
+        // Path: m/44'/118'/{account_index}'/0/0
+        const pathString = `m/44'/118'/${i}'/0/0`;
+        const hdPath = stringToPath(pathString);
+
+        const wallet = await Secp256k1HdWallet.fromMnemonic(MASTER_MNEMONIC, {
+          prefix: "creata",
+          hdPaths: [hdPath],
+        });
+
+        const [account] = await wallet.getAccounts();
+
+        walletInstances[name] = {
+          wallet,
+          address: account.address,
+          pubKey: toBase64(account.pubkey),
+          hdPath: pathString,
+        };
+
+        await fetchBalance(account.address);
       }
 
-      try {
-      } catch (error) {
-        console.log("Chain already exists or rejected:", error);
-      }
-
-      const address = creata.getAddress(mnemonic);
-      setCurrentAccount(address);
-      setKeplrConnected(true);
-      setStatus(`✓ Connected: ${address}`);
-
-      await fetchBalance(address);
+      setWallets(walletInstances);
+      setStatus(
+        `✓ ${
+          Object.keys(walletInstances).length
+        } accounts derived from master mnemonic! Select 2 for multisig.`
+      );
     } catch (error) {
-      console.log(error);
-      setStatus(`❌ Error: ${error.message}`);
+      setStatus(`❌ Error initializing wallets: ${error.message}`);
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -98,148 +94,90 @@ function App() {
 
   const fetchBalance = async (address) => {
     try {
-      const response = await fetch(`${TESTNET_REST}/bank/balances/${address}`);
+      const response = await fetch(
+        `${TESTNET_REST}/creata/bank/v1beta1/balances/${address}`
+      );
       if (!response.ok) {
         setBalances((prev) => ({ ...prev, [address]: [] }));
         return;
       }
       const data = await response.json();
-
-      setBalances((prev) => ({ ...prev, [address]: data?.result[0]?.amount }));
+      setBalances((prev) => ({ ...prev, [address]: data.balances || [] }));
     } catch (error) {
       console.error("Balance fetch error:", error);
       setBalances((prev) => ({ ...prev, [address]: [] }));
     }
   };
 
-  const collectPubKey = async (accountNum) => {
-    if (!keplrConnected) {
-      setStatus("❌ Please connect creata first");
+  const selectWalletForAccount = (accountNum, walletName) => {
+    const wallet = wallets[walletName];
+    if (!wallet) return;
+
+    const keyName = `acc${accountNum}`;
+
+    if (pubKeys[keyName] === wallet.pubKey) {
+      setStatus(`⚠️ Account ${accountNum} already has this key`);
       return;
     }
-    const creata = ioCreata.network(TESTNET_RPC, TESTNET_CHAIN_ID);
-    creata.setPath(`m/44'/118'/${accountNum - 1}'/0/0`);
 
-    const address = creata.getAddress(mnemonic);
-    const ecpairPriv = creata.getECPairPriv(mnemonic);
-    const pubKeyUint8 = secp256k1.publicKeyCreate(ecpairPriv, false);
+    setPubKeys((prev) => ({
+      ...prev,
+      [keyName]: wallet.pubKey,
+      [`${keyName}_address`]: wallet.address,
+      [`${keyName}_wallet`]: walletName,
+    }));
 
-    console.log("ecpairPriv",ecpairPriv)
-    console.log("pubKeyUint8",pubKeyUint8)
-
-    try {
-      setLoading(true);
-
-      const keyName = `acc${accountNum}`;
-
-      if (
-        pubKeys[keyName] &&
-        pubKeys[keyName] === Buffer.from(pubKeyUint8).toString("hex")
-      ) {
-        setStatus(`⚠️ Account ${accountNum} key already collected`);
-        setLoading(false);
-        return;
-      }
-
-      setPubKeys((prev) => ({
-        ...prev,
-        [keyName]: Buffer.from(pubKeyUint8).toString("hex"),
-        [`${keyName}_address`]: address,
-        [`${keyName}_bytes`]: pubKeyUint8, // ADD THIS LINE - store raw bytes
-      }));
-
-      setStatus(
-        `✓ Public key collected for Account ${accountNum}\nAddress: ${address}\nPubKey: ${Buffer.from(
-          pubKeyUint8
-        )
-          .toString("hex")
-          .slice(0, 40)}...`
-      );
-    } catch (error) {
-      setStatus(`❌ Error collecting key: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
+    setStatus(
+      `✓ "${walletName}" selected for Account ${accountNum}\nAddress: ${wallet.address}`
+    );
   };
+
   const createMultisig = async () => {
     try {
       setLoading(true);
       setStatus("Creating multisig account...");
 
       if (!pubKeys.acc1 || !pubKeys.acc2) {
-        setStatus("❌ Please collect public keys from both accounts first");
-        setLoading(false);
+        setStatus("❌ Please select wallets for both accounts first");
         return;
       }
 
       if (pubKeys.acc1 === pubKeys.acc2) {
         setStatus(
-          "❌ Error: Both keys are identical. Please switch to a different account in Keplr before collecting the second key."
+          "❌ Error: Both keys are identical. Please select different accounts."
         );
-        setLoading(false);
         return;
       }
 
-      const pubKey1Bytes = Uint8Array.from(atob(pubKeys.acc1), (c) =>
-        c.charCodeAt(0)
-      );
+      const pubkey1 = {
+        type: "augusteum/PubKeySecp256k1",
+        value: pubKeys.acc1,
+      };
+      const pubkey2 = {
+        type: "augusteum/PubKeySecp256k1",
+        value: pubKeys.acc2,
+      };
 
-      const pubKey2Bytes = Uint8Array.from(atob(pubKeys.acc2), (c) =>
-        c.charCodeAt(0)
-      );
+      const multisigPubkey = {
+        type: "augusteum/PubKeyMultisigThreshold",
+        value: {
+          threshold: "2",
+          pubkeys: [pubkey1, pubkey2],
+        },
+      };
 
-      const multisigAddr = await createProperMultisigAddress(
-        pubKey1Bytes,
-        pubKey2Bytes
-      );
-      setMultisigAddr(multisigAddr);
-      setStatus(`✓ Multisig created: ${multisigAddr}\n\n ${balances}?`);
+      const address = pubkeyToAddress(multisigPubkey, "creata");
 
-      setTimeout(() => fetchBalance(multisigAddr), 1000);
+      setPubKeys((prev) => ({ ...prev, multisigPubkey, pubkey1, pubkey2 }));
+      setMultisigAddr(address);
+      setStatus(`✓ Multisig created: ${address}`);
+
+      setTimeout(() => fetchBalance(address), 1000);
     } catch (error) {
-      console.log(error);
       setStatus(`❌ Error: ${error.message}`);
     } finally {
       setLoading(false);
     }
-  };
-
-  const createProperMultisigAddress = async (pubKey1, pubKey2) => {
-    // Import these at the top if not already:
-    // import { Secp256k1Pubkey, MultisigThresholdPubkey } from "@cosmjs/amino";
-
-    // Create individual pubkeys
-    const pubkey1 = {
-      type: "tendermint/PubKeySecp256k1",
-      value: toBase64(pubKey1),
-    };
-
-    const pubkey2 = {
-      type: "tendermint/PubKeySecp256k1",
-      value: toBase64(pubKey2),
-    };
-
-    // Create proper multisig pubkey structure
-    const multisigPubkey = {
-      type: "tendermint/PubKeyMultisigThreshold",
-      value: {
-        threshold: "2",
-        pubkeys: [pubkey1, pubkey2],
-      },
-    };
-
-    // Use pubkeyToAddress to get the address
-    const address = pubkeyToAddress(multisigPubkey, "creata");
-
-    // Store the multisig pubkey for later use
-    setPubKeys((prev) => ({
-      ...prev,
-      multisigPubkey: multisigPubkey,
-      pubkey1: pubkey1,
-      pubkey2: pubkey2,
-    }));
-
-    return address;
   };
 
   const generateTx = async () => {
@@ -249,7 +187,6 @@ function App() {
 
       if (!multisigAddr) {
         setStatus("❌ Create multisig account first");
-        setLoading(false);
         return;
       }
 
@@ -257,7 +194,8 @@ function App() {
         `${TESTNET_REST}/auth/accounts/${multisigAddr}`
       );
       const data = await response.json();
-      // Check if using legacy or modern Cosmos format
+
+      // Check if using legacy or modern format
       const result = data.result || data.account || {};
       const value = result.value || result.base_account || result || {};
 
@@ -266,196 +204,149 @@ function App() {
 
       const sequence = value.sequence || value.base_account?.sequence || "0";
 
-      // Create the sign doc with proper types
+      if (!data.height) {
+        setStatus("❌ Multisig account not found. Send tokens to it first!");
+        return;
+      }
+
       const signDoc = {
-        chainId: TESTNET_CHAIN_ID,
-        accountNumber: Number(accountNumber),
-        sequence: Number(sequence),
+        chain_id: TESTNET_CHAIN_ID,
+        account_number: String(accountNumber),
+        sequence: String(sequence),
         fee: {
           amount: [{ denom: "ucta", amount: "5000" }],
           gas: "200000",
         },
         msgs: [
           {
-            typeUrl: "/creata.bank.v1beta1.MsgSend",
+            type: "creata-sdk/MsgSend",
             value: {
-              fromAddress: multisigAddr,
-              toAddress: recipient,
+              from_address: multisigAddr,
+              to_address: recipient,
               amount: [{ denom: "ucta", amount: amount }],
             },
           },
         ],
-        memo: "Multisig transaction",
+        memo: "CreataChain Multisig transaction",
       };
 
       setUnsignedTxData(signDoc);
-      setStatus(
-        "✓ Transaction generated! Now collect signatures from both accounts."
-      );
+      setStatus("✓ Transaction generated! Now sign with both accounts.");
     } catch (error) {
-      console.log("error while generate tx ", error);
       setStatus(`❌ Error: ${error.message}`);
+      console.log("generate tx error : ", error);
     } finally {
       setLoading(false);
     }
   };
 
+  const signTx = async (accountNum) => {
+    try {
+      setLoading(true);
+      setStatus(`Signing with Account ${accountNum}...`);
 
+      if (!unsignedTxData) {
+        setStatus("❌ Generate transaction first");
+        return;
+      }
 
+      const keyName = `acc${accountNum}`;
+      const walletName = pubKeys[`${keyName}_wallet`];
+      const walletInfo = wallets[walletName];
 
+      if (!walletInfo) {
+        setStatus(`❌ Wallet not found for Account ${accountNum}`);
+        return;
+      }
 
+      if (signedTxs.find((s) => s.signer === walletInfo.address)) {
+        setStatus(`⚠️ Account ${accountNum} already signed!`);
+        return;
+      }
 
+      const { signature, signed } = await walletInfo.wallet.signAmino(
+        walletInfo.address,
+        unsignedTxData
+      );
 
+      const signatureData = {
+        signer: walletInfo.address,
+        pubKey: walletInfo.pubKey,
+        signature: signature.signature,
+        signedDoc: signed,
+      };
 
-
-
-
-const signTx = async () => {
-  try {
-    setLoading(true);
-    setStatus("Requesting signature from Keplr...");
-
-    // Create wallet with multiple accounts
-    const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
-      prefix: "creata",
-      hdPaths: [
-        stringToPath("m/44'/118'/0'/0/0"), // Account 1
-        stringToPath("m/44'/118'/0'/0/1"), // Account 2
-        stringToPath("m/44'/118'/0'/0/2"), // Account 3
-      ],
-    });
-
-    const accounts = await wallet.getAccounts();
-
-
-    // Create amino sign doc
-    const aminoSignDoc = {
-      chain_id: unsignedTxData.chainId,
-      account_number: String(unsignedTxData.accountNumber),
-      sequence: String(unsignedTxData.sequence),
-      fee: unsignedTxData.fee,
-      msgs: [
-        {
-          type: "creata-sdk/MsgSend",
-          value: {
-            from_address: unsignedTxData.msgs[0].value.fromAddress,
-            to_address: unsignedTxData.msgs[0].value.toAddress,
-            amount: unsignedTxData.msgs[0].value.amount,
-          },
-        },
-      ],
-      memo: unsignedTxData.memo,
-    };
-
-    // Sign with first two accounts
-    const signResponse1 = await wallet.signAmino(
-      accounts[0].address,
-      aminoSignDoc
-    );
-    const signResponse2 = await wallet.signAmino(
-      accounts[1].address,
-      aminoSignDoc
-    );
-
-    // Create signature objects
-    const signatures = [
-      {
-        signer: accounts[0].address,
-        pubKey: toBase64(accounts[0].pubkey),
-        signature: signResponse1.signature.signature,
-        signedDoc: signResponse1.signed,
-      },
-      {
-        signer: accounts[1].address,
-        pubKey: toBase64(accounts[1].pubkey),
-        signature: signResponse2.signature.signature,
-        signedDoc: signResponse2.signed,
-      },
-    ];
-
-    setSignedTxs([...signedTxs, ...signatures]);
-    console.log("[...signedTxs, ...signatures]",[...signedTxs, ...signatures])
-
-
-    setStatus(
-      `✓ Signature collected from ${pubKeys.acc1_address.slice(0, 20)}... (${
-        signedTxs.length
-      }/2)`
-    );
-  } catch (error) {
-    setStatus(`❌ Error: ${error.message}`);
-    console.error("Sign error:", error);
-  } finally {
-    setLoading(false);
-  }
-};
+      const newSigs = [...signedTxs, signatureData];
+      setSignedTxs(newSigs);
+      setStatus(`✓ Signed by ${walletName} (${newSigs.length}/2)`);
+    } catch (error) {
+      setStatus(`❌ Error: ${error.message}`);
+      console.error("Sign error:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const broadcastTx = async () => {
     try {
       setLoading(true);
       setStatus("Broadcasting transaction...");
 
-      if (signedTxs.length < 2) {
-        throw new Error("Need at least 2 signatures for this multisig");
-      }
+      if (signedTxs.length < 2) throw new Error("Need 2 signatures");
 
-      const res = await creata.getAccounts(multisigAddr);
-    
-      const sequence = res.result.value.sequence || 0; 
+      const client = await SigningCreataClient.connect(
+        "https://testnet.zen.ry.srv.creatachain.com"
+      );
+      
+
+      const response = await fetch(
+        `${TESTNET_REST}/auth/accounts/${multisigAddr}`
+      );
+      const data = await response.json();
+
+      // Check if using legacy or modern format
+      const result = data.result || data.account || {};
+      const value = result.value || result.base_account || result || {};
+
+      const sequence = value.sequence || value.base_account?.sequence || "0";
+
+      if (!data.height) throw new Error("Multisig account not found on chain");
+
       const firstDoc = signedTxs[0].signedDoc;
 
-     
-
-      // 1. Create TxBody
       const msgSendEncoded = MsgSend.encode({
         fromAddress: multisigAddr,
         toAddress: recipient,
         amount: [{ denom: "ucta", amount: amount }],
       }).finish();
- 
-
 
       const txBody = TxBody.fromPartial({
         messages: [
-          {
-            typeUrl: "/creata.bank.v1beta1.MsgSend",
-            value: msgSendEncoded,
-          },
+          { typeUrl: "/creata.bank.v1beta1.MsgSend", value: msgSendEncoded },
         ],
         memo: firstDoc.memo || "",
       });
- 
- 
+
       const txBodyBytes = TxBody.encode(txBody).finish();
 
-      // 2. Encode multisig pubkey
       const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
-      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
-
-     
-
-      // 3. Create bitarray for CompactBitArray (2 signers = first 2 bits set)
       const bitArray = new Uint8Array(1);
-      bitArray[0] = 0b11000000; // First 2 bits set for 2 signatures
+      bitArray[0] = 0b11000000;
 
-      // 4. Create AuthInfo
       const authInfo = AuthInfo.fromPartial({
         signerInfos: [
           {
             publicKey: multisigPubkey,
             modeInfo: {
               multi: {
-                bitarray: {
-                  extraBitsStored: 2, // 2 signatures
-                  elems: bitArray,
-                },
+                bitarray: { extraBitsStored: 2, elems: bitArray },
                 modeInfos: [
                   { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
                   { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
                 ],
               },
             },
-            sequence,
+            sequence: sequence,
           },
         ],
         fee: {
@@ -469,68 +360,40 @@ const signTx = async () => {
 
       const authInfoBytes = AuthInfo.encode(authInfo).finish();
 
-      // 5. Collect signatures in the correct order
-      const orderedSignatures = [];
-
- 
-      for (let i = 0; i < multisigPubkeys.length; i++) { 
-
+      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
+      const orderedSignatures = multisigPubkeys.map((pubkeyInMultisig, i) => {
         const matchingSig = signedTxs.find(
-          (s) => s.pubKey
+          (s) => s.pubKey === pubkeyInMultisig.value
         );
+        if (!matchingSig)
+          throw new Error(`Missing signature for pubkey at index ${i}`);
+        return fromBase64(matchingSig.signature);
+      });
 
-
-        
-
-        orderedSignatures.push(fromBase64(matchingSig.signature));
-      }
- 
-      
-
-      // 6. Create proper MultiSignature protobuf structure
       const multiSignature = MultiSignature.fromPartial({
         signatures: orderedSignatures,
       });
-
-      // Encode the MultiSignature
       const multisigSignatureBytes =
         MultiSignature.encode(multiSignature).finish();
 
-      // 7. Create TxRaw
       const txRaw = TxRaw.fromPartial({
         bodyBytes: txBodyBytes,
         authInfoBytes: authInfoBytes,
-        signatures: [multisigSignatureBytes], // Encoded MultiSignature
+        signatures: [multisigSignatureBytes],
       });
 
- 
       const txBytes = TxRaw.encode(txRaw).finish();
-      console.log("txBytes",txBytes)
 
-
-      
-      // 8. Broadcast
-      //  const client = await StargateClient.connect(TESTNET_RPC);
-
-      //  console.log("client",client)
-
-      // return;
-       
-       const txResult = await creata.broadcast(txBytes);
-       
+      const txResult = await client.broadcastTx(txBytes);
 
       if (txResult.code === 0) {
-        setTxHash(txResult.transactionHash);
-
         setStatus({
           success: true,
           txHash: txResult.transactionHash,
           height: txResult.height,
         });
-
         setSignedTxs([]);
         setUnsignedTxData(null);
-
         setTimeout(() => {
           fetchBalance(multisigAddr);
           fetchBalance(recipient);
@@ -539,91 +402,45 @@ const signTx = async () => {
         throw new Error(`Transaction failed: ${txResult.rawLog}`);
       }
     } catch (error) {
-      console.error("Full error:", error);
-      console.error("Error stack:", error.stack);
+      console.error("Broadcast error:", error);
       setStatus(`❌ Broadcast error: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-
-
-
-
-
-
-
-
-
- 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- 
-
-
-
-
-
-
-
-
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
-    setStatus("✓ Copied to clipboard!");
+  };
+
+  const formatBalance = (balance) => {
+    if (!balance || balance.length === 0) return null;
+    return (parseInt(balance[0]?.amount || 0) / 1000000).toFixed(6);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 p-4 sm:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 p-4 sm:p-8">
       <div className="max-w-5xl mx-auto">
         <div className="bg-white rounded-lg shadow-lg p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-6">
-            <Users className="w-8 h-8 text-purple-600" />
+            <Users className="w-8 h-8 text-indigo-600" />
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
-              Real Cosmos Multisig
+              CreataChain Multisig (2-of-2) - Local Signing
             </h1>
           </div>
+
           {status.txHash ? (
-            <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-blue-800 whitespace-pre-wrap break-words">
-                  <span>
-                    ✅ Transaction successful! <br />
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-green-800">
+                  <p className="font-semibold">✅ Transaction successful!</p>
+                  <p className="mt-1">
                     TxHash:{" "}
-                    <a
-                      href={`https://explorer.polypore.xyz/provider/tx/${status.txHash}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: "#1a73e8", textDecoration: "underline" }}
-                    >
-                      {status.txHash}
-                    </a>
-                    <br />
-                    Height: {status.height}
-                  </span>
-                </p>
+                    <span className="font-mono break-all">{status.txHash}</span>
+                  </p>
+                  <p>Height: {status.height}</p>
+                </div>
               </div>
             </div>
           ) : (
@@ -637,105 +454,90 @@ const signTx = async () => {
             </div>
           )}
 
-          {!keplrConnected ? (
-            <button
-              onClick={connectKeplr}
-              disabled={loading}
-              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              <Wallet className="w-5 h-5" />
-              {loading ? "Connecting..." : "Connect Keplr Wallet"}
-            </button>
+          {Object.keys(wallets).length === 0 ? (
+            <div className="text-center py-8">
+              <Wallet className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600">Initializing wallets...</p>
+            </div>
           ) : (
             <div className="space-y-6">
               <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-700 mb-2">
-                  Connected Account
+                <h3 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                  <Key className="w-5 h-5" />
+                  Available Accounts (HD Derivation)
                 </h3>
-                <div className="flex items-center gap-2">
-                  <p className="text-xs sm:text-sm text-gray-600 font-mono break-all flex-1">
-                    {currentAccount}
-                  </p>
-                  <button
-                    onClick={() => copyToClipboard(currentAccount)}
-                    className="p-2 hover:bg-gray-200 rounded"
-                  >
-                    <Copy className="w-4 h-4 text-gray-600" />
-                  </button>
+                <div className="space-y-2">
+                  {Object.entries(wallets).map(([name, info]) => (
+                    <div key={name} className="bg-white p-3 rounded border">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold text-gray-800">
+                          {name}
+                        </span>
+                        <button
+                          onClick={() => copyToClipboard(info.address)}
+                          className="p-1 hover:bg-gray-100 rounded"
+                        >
+                          <Copy className="w-4 h-4 text-gray-600" />
+                        </button>
+                      </div>
+                      <p className="text-xs font-mono text-gray-600 break-all">
+                        {info.address}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Path: {info.hdPath}
+                      </p>
+                      {balances[info.address] &&
+                      formatBalance(balances[info.address]) ? (
+                        <p className="text-sm text-green-600 mt-1">
+                          Balance: {formatBalance(balances[info.address])} cta
+                        </p>
+                      ) : (
+                        <p className="text-sm text-orange-600 mt-1">
+                          No balance - send tokens to this address
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-                {balances[currentAccount] &&
-                balances[currentAccount].length > 0 ? (
-                  <p className="text-sm text-gray-600 mt-2">
-                    Balance:{" "}
-                    {(
-                      parseInt(balances[currentAccount] || 0) / 1000000
-                    ).toFixed(6)}{" "}
-                    CTA
-                  </p>
-                ) : balances[currentAccount] !== undefined ? (
-                  <p className="text-sm text-orange-600 mt-2">
-                    No balance - get tokens from faucet
-                  </p>
-                ) : (
-                  <p className="text-sm text-gray-500 mt-2">
-                    Loading balance...
-                  </p>
-                )}
               </div>
 
               <div className="border-2 border-purple-200 rounded-lg p-4">
                 <h3 className="font-semibold text-gray-800 mb-3">
-                  Step 1: Collect Public Keys
+                  Step 1: Select Accounts for Multisig
                 </h3>
-                <div className="space-y-3">
-                  <div>
-                    <button
-                      onClick={() => collectPubKey(1)}
-                      disabled={loading || pubKeys.acc1}
-                      className="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50"
-                    >
-                      {pubKeys.acc1
-                        ? "✓ Account 1 Key Collected"
-                        : "Collect Account 1 Public Key"}
-                    </button>
-                    {pubKeys.acc1 && (
-                      <div className="mt-2 text-xs bg-green-50 p-2 rounded">
-                        <p className="text-green-700">
-                          <strong>Address:</strong> {pubKeys.acc1_address}
-                        </p>
-                        <p className="text-green-600 font-mono break-all">
-                          <strong>PubKey:</strong> {pubKeys.acc1.slice(0, 40)}
-                          ...
-                        </p>
+                <div className="space-y-4">
+                  {[1, 2].map((num) => (
+                    <div key={num} className="bg-gray-50 p-3 rounded">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Account {num}
+                      </label>
+                      <div className="flex gap-2 flex-wrap">
+                        {Object.keys(wallets).map((name) => (
+                          <button
+                            key={name}
+                            onClick={() => selectWalletForAccount(num, name)}
+                            disabled={pubKeys[`acc${num}_wallet`] === name}
+                            className={`px-4 py-2 rounded-lg transition-colors ${
+                              pubKeys[`acc${num}_wallet`] === name
+                                ? "bg-purple-600 text-white"
+                                : "bg-white border border-purple-300 text-purple-700 hover:bg-purple-50"
+                            } disabled:opacity-50`}
+                          >
+                            {name}
+                          </button>
+                        ))}
                       </div>
-                    )}
-                  </div>
-                  <div className="text-sm text-gray-600 bg-yellow-50 p-3 rounded border border-yellow-200">
-                    <strong>Important:</strong> Switch to a different account in
-                    Keplr wallet before collecting Account 2 key!
-                  </div>
-                  <div>
-                    <button
-                      onClick={() => collectPubKey(2)}
-                      disabled={loading || pubKeys.acc2 || !pubKeys.acc1}
-                      className="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50"
-                    >
-                      {pubKeys.acc2
-                        ? "✓ Account 2 Key Collected"
-                        : "Collect Account 2 Public Key"}
-                    </button>
-                    {pubKeys.acc2 && (
-                      <div className="mt-2 text-xs bg-green-50 p-2 rounded">
-                        <p className="text-green-700">
-                          <strong>Address:</strong> {pubKeys.acc2_address}
-                        </p>
-                        <p className="text-green-600 font-mono break-all">
-                          <strong>PubKey:</strong> {pubKeys.acc2.slice(0, 40)}
-                          ...
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                      {pubKeys[`acc${num}`] && (
+                        <div className="mt-2 text-xs bg-green-50 p-2 rounded">
+                          <p className="text-green-700 break-all">
+                            <strong>Selected:</strong>{" "}
+                            {pubKeys[`acc${num}_wallet`]} (
+                            {pubKeys[`acc${num}_address`]})
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -748,7 +550,7 @@ const signTx = async () => {
                   disabled={
                     loading || !pubKeys.acc1 || !pubKeys.acc2 || multisigAddr
                   }
-                  className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
                   {multisigAddr
                     ? "✓ Multisig Created"
@@ -770,21 +572,14 @@ const signTx = async () => {
                         <Copy className="w-4 h-4 text-green-700" />
                       </button>
                     </div>
-                    {balances[multisigAddr] ? (
+                    {balances[multisigAddr] &&
+                    formatBalance(balances[multisigAddr]) ? (
                       <p className="text-sm text-green-700 mt-2">
-                        Balance:{" "}
-                        {(
-                          parseInt(balances[multisigAddr] || 0) / 1000000
-                        ).toFixed(6)}{" "}
-                        CTA
-                      </p>
-                    ) : balances[multisigAddr] !== undefined ? (
-                      <p className="text-sm text-orange-600 mt-2">
-                        ⚠️ Send tokens to multisig from faucet!
+                        Balance: {formatBalance(balances[multisigAddr])} cta
                       </p>
                     ) : (
-                      <p className="text-sm text-gray-500 mt-2">
-                        Checking balance...
+                      <p className="text-sm text-orange-600 mt-2">
+                        ⚠️ Send tokens to multisig address!
                       </p>
                     )}
                   </div>
@@ -805,7 +600,7 @@ const signTx = async () => {
                         type="text"
                         value={recipient}
                         onChange={(e) => setRecipient(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                       />
                     </div>
                     <div>
@@ -816,13 +611,13 @@ const signTx = async () => {
                         type="number"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                       />
                     </div>
                     <button
                       onClick={generateTx}
                       disabled={loading || unsignedTxData}
-                      className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                      className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
                     >
                       {unsignedTxData
                         ? "✓ Transaction Generated"
@@ -835,21 +630,37 @@ const signTx = async () => {
               {unsignedTxData && (
                 <div className="border-2 border-orange-200 rounded-lg p-4">
                   <h3 className="font-semibold text-gray-800 mb-3">
-                    Step 4: Collect Signatures
+                    Step 4: Sign Transaction
                   </h3>
-                  <button
-                    onClick={signTx}
-                    disabled={loading || signedTxs.length >= 2}
-                    className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 mb-3"
-                  >
-                    Sign with Current Account
-                  </button>
-                  <div className="text-sm text-gray-600 bg-yellow-50 p-2 rounded mb-3">
-                    After signing, switch to the other account in Keplr and sign
-                    again
+                  <div className="space-y-2">
+                    {[1, 2].map((num) => (
+                      <button
+                        key={num}
+                        onClick={() => signTx(num)}
+                        disabled={
+                          loading ||
+                          signedTxs.some(
+                            (s) =>
+                              s.signer ===
+                              wallets[pubKeys[`acc${num}_wallet`]]?.address
+                          )
+                        }
+                        className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 transition-colors"
+                      >
+                        {signedTxs.some(
+                          (s) =>
+                            s.signer ===
+                            wallets[pubKeys[`acc${num}_wallet`]]?.address
+                        )
+                          ? `✓ Account ${num} Signed`
+                          : `Sign with Account ${num} (${
+                              pubKeys[`acc${num}_wallet`]
+                            })`}
+                      </button>
+                    ))}
                   </div>
                   {signedTxs.length > 0 && (
-                    <div className="space-y-2">
+                    <div className="mt-3 space-y-2">
                       <p className="text-sm font-medium">
                         Signatures: {signedTxs.length}/2
                       </p>
@@ -875,40 +686,13 @@ const signTx = async () => {
                   <button
                     onClick={broadcastTx}
                     disabled={loading}
-                    className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
                   >
                     <Send className="w-5 h-5" />
                     {loading ? "Broadcasting..." : "Broadcast Transaction"}
                   </button>
-                  {txHash && (
-                    <div className="mt-3 p-3 bg-green-50 rounded">
-                      <p className="text-sm font-medium text-green-800">
-                        Transaction Hash:
-                      </p>
-                      <p className="text-xs font-mono text-green-700 break-all">
-                        {txHash}
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
-
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-blue-800">
-                  <strong>Instructions:</strong>
-                  <br />
-                  1. Get testnet tokens from the faucet for both accounts
-                  <br />
-                  2. Collect public keys by switching between accounts in Keplr
-                  <br />
-                  3. Create multisig and send tokens to it from faucet
-                  <br />
-                  4. Generate transaction and collect 2 signatures
-                  <br />
-                  5. Broadcast the multisig transaction
-                  <br />
-                </p>
-              </div>
             </div>
           )}
         </div>

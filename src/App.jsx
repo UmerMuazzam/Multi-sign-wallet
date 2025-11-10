@@ -1,20 +1,17 @@
   
 // import StartGate from "./components/StartGate";
 import MultiSigDemo from "./components/MultiSigDemo";
-import CreataMultiSig from "./components/CreataMultiSig";
-import SimpleMultiSign from "./components/SimpleMultiSign";
-// import ProductAuthDApp from "./components/ProductAuthDApp";
-// import FinaleMultiSign from "./components/FinaleMultiSign";
+import CreataMultiSig from "./components/CreataMultiSig"; 
+import LocalySignTx from "./components/LocalySignTx";
+// import ProductAuthDApp from "./components/ProductAuthDApp"; 
 
 function App() { 
   return (
     <div >
        {/* <ProductAuthDApp /> */}
-       {/* <CreataMultiSig/> */}
-       {/* <FinaleMultiSign/> */}
-       {/* <StartGate/> */}
-       <MultiSigDemo/>
-       {/* <SimpleMultiSign/> */}
+       <CreataMultiSig/> 
+       {/* <MultiSigDemo/>  */}
+       {/* <LocalySignTx/>  */}
     </div>
   );
 }

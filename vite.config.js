@@ -1,40 +1,22 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { NodeGlobalsPolyfillPlugin } from "@esbuild-plugins/node-globals-polyfill";
-import { NodeModulesPolyfillPlugin } from "@esbuild-plugins/node-modules-polyfill";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
-import commonjs from "vite-plugin-commonjs";
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    commonjs(),
     nodePolyfills({
-      include: [
-        "buffer",
-        "process",
-        "crypto",
-        "stream",
-      ],
+      // Specify which polyfills to include
+      globals: {
+        Buffer: true,
+        global: true,
+        process: true,
+      },
+      protocolImports: true,
     }),
   ],
-
-  optimizeDeps: {
-    esbuildOptions: {
-      define: {
-        global: "globalThis",
-      },
-      plugins: [
-        NodeGlobalsPolyfillPlugin({
-          buffer: true,
-          process: true,
-        }),
-        NodeModulesPolyfillPlugin(),
-      ],
-    },
-  },
 
   resolve: {
     alias: {
@@ -51,8 +33,14 @@ export default defineConfig({
 
   server: {
     proxy: {
+      "/rpc": {
+        target: "https://node.testnet.creatachain.com",
+        changeOrigin: true,
+        secure: true,
+        rewrite: (path) => path.replace(/^\/rpc/, ""),
+      },
       "/rest": {
-        target: "https://rest.provider-sentry-01.ics-testnet.polypore.xyz",
+        target: "https://node.testnet.creatachain.com",
         changeOrigin: true,
         secure: true,
         rewrite: (path) => path.replace(/^\/rest/, ""),

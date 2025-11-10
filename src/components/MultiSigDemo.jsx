@@ -60,6 +60,9 @@ function App() {
       }
 
       const key = await window.keplr.getKey(TESTNET_CHAIN_ID);
+
+      console.log("key ****************", key);
+
       setCurrentAccount(key.bech32Address);
       setKeplrConnected(true);
       setStatus(`✓ Connected: ${key.bech32Address}`);
@@ -195,20 +198,43 @@ function App() {
         return;
       }
 
-      const signDoc = {
-        chainId: TESTNET_CHAIN_ID,
-        accountNumber: Number(account.accountNumber),
-        sequence: Number(account.sequence),
+      // signDoc SIGN DOC REQUIRED FOR Direct signing
+      // const signDoc = {
+      //   chainId: TESTNET_CHAIN_ID,
+      //   accountNumber: Number(account.accountNumber),
+      //   sequence: Number(account.sequence),
+      //   fee: {
+      //     amount: [{ denom: "uatom", amount: "5000" }],
+      //     gas: "200000",
+      //   },
+      //   msgs: [
+      //     {
+      //       typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+      //       value: {
+      //         fromAddress: multisigAddr,
+      //         toAddress: recipient,
+      //         amount: [{ denom: "uatom", amount: amount }],
+      //       },
+      //     },
+      //   ],
+      //   memo: "Multisig transaction",
+      // };
+
+      // aminoSignDoc SIGN DOC REQUIRED FOR KEPLR
+      const aminoSignDoc = {
+        chain_id: TESTNET_CHAIN_ID,
+        account_number: String(account.accountNumber),
+        sequence: String(account.sequence),
         fee: {
           amount: [{ denom: "uatom", amount: "5000" }],
           gas: "200000",
         },
         msgs: [
           {
-            typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+            type: "cosmos-sdk/MsgSend",
             value: {
-              fromAddress: multisigAddr,
-              toAddress: recipient,
+              from_address: multisigAddr,
+              to_address: recipient,
               amount: [{ denom: "uatom", amount: amount }],
             },
           },
@@ -216,7 +242,7 @@ function App() {
         memo: "Multisig transaction",
       };
 
-      setUnsignedTxData(signDoc);
+      setUnsignedTxData(aminoSignDoc);
       setStatus(
         "✓ Transaction generated! Now collect signatures from both accounts."
       );
@@ -241,34 +267,21 @@ function App() {
 
       if (signedTxs.find((s) => s.signer === key.bech32Address)) {
         setStatus(
-          `⚠️ This account (${key.bech32Address.slice(0, 20)}...) already signed!`
+          `⚠️ This account (${key.bech32Address.slice(
+            0,
+            20
+          )}...) already signed!`
         );
         return;
       }
 
-      const aminoSignDoc = {
-        chain_id: unsignedTxData.chainId,
-        account_number: String(unsignedTxData.accountNumber),
-        sequence: String(unsignedTxData.sequence),
-        fee: unsignedTxData.fee,
-        msgs: [
-          {
-            type: "cosmos-sdk/MsgSend",
-            value: {
-              from_address: unsignedTxData.msgs[0].value.fromAddress,
-              to_address: unsignedTxData.msgs[0].value.toAddress,
-              amount: unsignedTxData.msgs[0].value.amount,
-            },
-          },
-        ],
-        memo: unsignedTxData.memo,
-      };
-
       const signResponse = await window.keplr.signAmino(
         TESTNET_CHAIN_ID,
         key.bech32Address,
-        aminoSignDoc
+        unsignedTxData
       );
+
+      console.log("signResponse", signResponse);
 
       const signature = {
         signer: key.bech32Address,
@@ -280,7 +293,9 @@ function App() {
       const newSigs = [...signedTxs, signature];
       setSignedTxs(newSigs);
       setStatus(
-        `✓ Signature collected from ${key.bech32Address.slice(0, 20)}... (${newSigs.length}/2)`
+        `✓ Signature collected from ${key.bech32Address.slice(0, 20)}... (${
+          newSigs.length
+        }/2)`
       );
     } catch (error) {
       setStatus(`❌ Error: ${error.message}`);
@@ -298,9 +313,20 @@ function App() {
         throw new Error("Need at least 2 signatures for this multisig");
       }
 
-      const client = await StargateClient.connect(TESTNET_RPC);
+      // const client = await StargateClient.connect(TESTNET_RPC);
+
+      try {
+        const client = await StargateClient.connect(
+          "https://node.testnet.creatachain.com"
+        );
+        console.log("client >>>>>>>>>>>>>>>>>>>>>>>>>", client);
+      } catch (error) {
+        console.log("error >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", error);
+      }
+
+
       const accountOnChain = await client.getAccount(multisigAddr);
-      
+
       if (!accountOnChain) {
         throw new Error("Multisig account not found on chain");
       }
@@ -378,7 +404,8 @@ function App() {
         signatures: orderedSignatures,
       });
 
-      const multisigSignatureBytes = MultiSignature.encode(multiSignature).finish();
+      const multisigSignatureBytes =
+        MultiSignature.encode(multiSignature).finish();
 
       // Create and broadcast TxRaw
       const txRaw = TxRaw.fromPartial({
@@ -506,7 +533,9 @@ function App() {
                     </p>
                   )
                 ) : (
-                  <p className="text-sm text-gray-500 mt-2">Loading balance...</p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Loading balance...
+                  </p>
                 )}
               </div>
 
@@ -529,7 +558,8 @@ function App() {
                       {pubKeys[`acc${num}`] && (
                         <div className="mt-2 text-xs bg-green-50 p-2 rounded">
                           <p className="text-green-700 break-all">
-                            <strong>Address:</strong> {pubKeys[`acc${num}_address`]}
+                            <strong>Address:</strong>{" "}
+                            {pubKeys[`acc${num}_address`]}
                           </p>
                         </div>
                       )}
@@ -553,7 +583,9 @@ function App() {
                   }
                   className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
-                  {multisigAddr ? "✓ Multisig Created" : "Create Multisig (2-of-2)"}
+                  {multisigAddr
+                    ? "✓ Multisig Created"
+                    : "Create Multisig (2-of-2)"}
                 </button>
                 {multisigAddr && (
                   <div className="mt-3 p-3 bg-green-50 rounded">
