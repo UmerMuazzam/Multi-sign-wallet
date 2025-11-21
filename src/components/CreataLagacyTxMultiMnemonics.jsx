@@ -1,0 +1,509 @@
+import { useState, useEffect, useCallback } from "react";
+import {
+  AlertCircle,
+  Wallet,
+  Send,
+  CheckCircle,
+  Users,
+  Copy,
+  Key,
+} from "lucide-react";
+import { fromBase64, toBase64 } from "@creatajs/encoding";
+import { makeMultisignedTx, SigningCreataClient } from "@creatajs/stargate";
+import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
+import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
+
+const CHAIN_ID = "local-testnet",
+  REST = "/rest",
+  RPC = "https://testnet.zen.ry.srv.creatachain.com";
+const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
+const MNEMONICS = {
+  alice:
+    "must toilet green moral dilemma layer vacant home bomb ready leader say",
+  bravo:
+    "discover foster jump into swim neck ice guard critic surge online embrace",
+  // charlie:
+  //   "happy doll erode where invest clog health you critic rose member sun",
+};
+
+const aminoToProto = (msg) =>
+  msg.type === "creata-sdk/MsgSend"
+    ? {
+        typeUrl: "/creata.bank.v1beta1.MsgSend",
+        value: {
+          fromAddress: msg.value.from_address,
+          toAddress: msg.value.to_address,
+          amount: msg.value.amount,
+        },
+      }
+    : (() => {
+        throw new Error(`Unsupported: ${msg.type}`);
+      })();
+
+const pubkeySecp = (key) => ({ type: "augusteum/PubKeySecp256k1", value: key });
+const formatBal = (b) =>
+  b?.length ? (parseInt(b[0]?.amount || 0) / 1e6).toFixed(6) : null;
+
+const Btn = ({ onClick, disabled, color, children, icon: Icon }) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className={`w-full bg-${color}-600 text-white py-2 rounded-lg hover:bg-${color}-700 disabled:opacity-50 transition-colors flex items-center justify-center mb-4 gap-2`}
+  >
+    {Icon && <Icon className="w-5 h-5" />}
+    {children}
+  </button>
+);
+
+const Section = ({ title, color, children }) => (
+  <div className={`border-2 border-${color}-200 rounded-lg p-4`}>
+    <h3 className="font-semibold text-gray-800 mb-3">{title}</h3>
+    {children}
+  </div>
+);
+
+export default function App() {
+  const [wallets, setWallets] = useState({});
+  const [balances, setBalances] = useState({});
+  const [status, setStatus] = useState("Ready to initialize wallets");
+  const [loading, setLoading] = useState(false);
+  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });
+  const [multisigAddr, setMultisigAddr] = useState("");
+  const [unsignedTx, setUnsignedTx] = useState(null);
+  const [signedTxs, setSignedTxs] = useState([]);
+  const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
+  const [amount, setAmount] = useState("1000");
+
+  const fetchBalance = async (addr) => {
+    try {
+      const res = await fetch(`${REST}/creata/bank/v1beta1/balances/${addr}`);
+      const data = res.ok ? await res.json() : {};
+      setBalances((p) => ({ ...p, [addr]: data.balances || [] }));
+    } catch {
+      setBalances((p) => ({ ...p, [addr]: [] }));
+    }
+  };
+
+  const initWallets = useCallback(async () => {
+    try {
+      setLoading(true);
+      setStatus("Initializing wallets...");
+      const instances = {};
+      for (const [name, mnemonic] of Object.entries(MNEMONICS)) {
+        const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
+          prefix: "creata",
+        });
+        const [acc] = await wallet.getAccounts();
+        instances[name] = {
+          wallet,
+          address: acc.address,
+          pubKey: toBase64(acc.pubkey),
+        };
+        fetchBalance(acc.address);
+      }
+      setWallets(instances);
+      setStatus(`✓ ${Object.keys(instances).length} wallets initialized!`);
+    } catch (e) {
+      setStatus(`❌ Error: ${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    initWallets();
+  }, [initWallets]);
+
+  const selectWallet = (num, name) => {
+    const w = wallets[name];
+    if (!w) return;
+    const key = `acc${num}`;
+    if (pubKeys[key] === w.pubKey)
+      return setStatus(`⚠️ Account ${num} already has this key`);
+    setPubKeys((p) => ({
+      ...p,
+      [key]: w.pubKey,
+      [`${key}_address`]: w.address,
+      [`${key}_wallet`]: name,
+    }));
+    setStatus(`✓ "${name}" selected for Account ${num}`);
+  };
+
+  const createMultisig = useCallback(async () => {
+    if (pubKeys.acc1 === pubKeys.acc2)
+      return setStatus("❌ Select different wallets");
+    try {
+      setLoading(true);
+      const multisigPubkey = {
+        type: "augusteum/PubKeyMultisigThreshold",
+        value: {
+          threshold: "2",
+          pubkeys: [pubkeySecp(pubKeys.acc1), pubkeySecp(pubKeys.acc2)],
+        },
+      };
+      const addr = pubkeyToAddress(multisigPubkey, "creata");
+      setPubKeys((p) => ({ ...p, multisigPubkey }));
+      setMultisigAddr(addr);
+      setStatus(`✓ Multisig: ${addr}`);
+      setTimeout(() => fetchBalance(addr), 1000);
+    } catch (e) {
+      setStatus(`❌ ${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, [pubKeys]);
+
+  const generateTx = async () => {
+    if (!multisigAddr) return setStatus("❌ Create multisig first");
+    try {
+      setLoading(true);
+      const res = await fetch(`${REST}/auth/accounts/${multisigAddr}`);
+      const data = await res.json();
+      if (!data.height)
+        return setStatus("❌ Account not found. Send tokens first!");
+      const v =
+        data.result?.value || data.account?.base_account || data.result || {};
+      setUnsignedTx({
+        chain_id: CHAIN_ID,
+        account_number: String(v.account_number || "0"),
+        sequence: String(v.sequence || "0"),
+        fee: { amount: [{ denom: "ucta", amount: "5000" }], gas: "200000" },
+        msgs: [
+          {
+            type: "creata-sdk/MsgSend",
+            value: {
+              from_address: multisigAddr,
+              to_address: recipient,
+              amount: [{ denom: "ucta", amount }],
+            },
+          },
+        ],
+        memo: "Multisig transaction",
+      });
+      setStatus("✓ Transaction generated!");
+    } catch (e) {
+      setStatus(`❌ ${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const signTx = useCallback(
+    async (num) => {
+      if (!unsignedTx) return setStatus("❌ Generate transaction first");
+      const wName = pubKeys[`acc${num}_wallet`],
+        wInfo = wallets[wName];
+      if (!wInfo) return setStatus(`❌ Wallet not found`);
+      if (signedTxs.find((s) => s.signer === wInfo.address))
+        return setStatus(`⚠️ Already signed!`);
+      try {
+        setLoading(true);
+        const client = await SigningCreataClient.offline(wInfo.wallet);
+        const { bodyBytes, signatures } = await client.sign(
+          wInfo.address,
+          unsignedTx.msgs.map(aminoToProto),
+          unsignedTx.fee,
+          unsignedTx.memo || "",
+          {
+            accountNumber: +unsignedTx.account_number,
+            sequence: +unsignedTx.sequence,
+            chainId: unsignedTx.chain_id,
+          }
+        );
+        setSignedTxs((p) => [
+          ...p,
+          {
+            signer: wInfo.address,
+            pubKey: wInfo.pubKey,
+            signature: toBase64(signatures[0]),
+            bodyBytes,
+            signedDoc: unsignedTx,
+          },
+        ]);
+        setStatus(`✓ Signed by ${wName} (${signedTxs.length + 1}/2)`);
+      } catch (e) {
+        setStatus(`❌ ${e.message}`);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [unsignedTx, pubKeys, wallets, signedTxs]
+  );
+
+  const broadcastTx = useCallback(async () => {
+    if (signedTxs.length < 2) return setStatus("❌ Need 2 signatures");
+    try {
+      setLoading(true);
+      const client = await SigningCreataClient.connect(RPC);
+      const { account } = await (
+        await fetch(`${REST}/creata/auth/v1beta1/accounts/${multisigAddr}`)
+      ).json();
+      const sigMap = new Map(
+        signedTxs.map((t) => [t.signer, fromBase64(t.signature)])
+      );
+      const tx = makeMultisignedTx(
+        pubKeys.multisigPubkey,
+        +account.sequence,
+        signedTxs[0].signedDoc.fee,
+        signedTxs[0].bodyBytes,
+        sigMap
+      );
+      const res = await client.broadcastTx(TxRaw.encode(tx).finish());
+      setStatus({
+        success: true,
+        txHash: res.transactionHash,
+        height: res.height,
+      });
+      setSignedTxs([]);
+      setUnsignedTx(null);
+      setTimeout(() => {
+        fetchBalance(multisigAddr);
+        fetchBalance(recipient);
+      }, 3000);
+    } catch (e) {
+      setStatus(`❌ ${e.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, [signedTxs, multisigAddr, pubKeys, recipient]);
+
+  const copy = (t) => navigator.clipboard.writeText(t);
+  const hasSigned = (num) =>
+    signedTxs.some(
+      (s) => s.signer === wallets[pubKeys[`acc${num}_wallet`]]?.address
+    );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 p-4 sm:p-8">
+      <div className="max-w-5xl mx-auto">
+        <div className="bg-white rounded-lg shadow-lg p-6 sm:p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <Users className="w-8 h-8 text-indigo-600" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
+              CreataChain Multisig (2-of-2)
+            </h1>
+          </div>
+
+          <div
+            className={`mb-6 p-4 rounded-lg border ${
+              status.txHash
+                ? "bg-green-50 border-green-200"
+                : "bg-blue-50 border-blue-200"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              {status.txHash ? (
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+              ) : (
+                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
+              )}
+              {status.txHash ? (
+                <div className="text-sm text-green-800">
+                  <p className="font-semibold">✅ Success!</p>
+                  <p className="mt-1 font-mono break-all">
+                    TxHash: {status.txHash}
+                  </p>
+                  <p>Height: {status.height}</p>
+                </div>
+              ) : (
+                <p className="text-sm text-blue-800 whitespace-pre-wrap break-words">
+                  {status}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {!Object.keys(wallets).length ? (
+            <div className="text-center py-8">
+              <Wallet className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600">Initializing...</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                  <Key className="w-5 h-5" />
+                  Available Accounts
+                </h3>
+                <div className="space-y-2">
+                  {Object.entries(wallets).map(([name, info]) => (
+                    <div key={name} className="bg-white p-3 rounded border">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold text-gray-800">
+                          {name}
+                        </span>
+                        <button
+                          onClick={() => copy(info.address)}
+                          className="p-1 hover:bg-gray-100 rounded"
+                        >
+                          <Copy className="w-4 h-4 text-gray-600" />
+                        </button>
+                      </div>
+                      <p className="text-xs font-mono text-gray-600 break-all">
+                        {info.address}
+                      </p>
+                      <p
+                        className={`text-sm mt-1 ${
+                          formatBal(balances[info.address])
+                            ? "text-green-600"
+                            : "text-orange-600"
+                        }`}
+                      >
+                        {formatBal(balances[info.address])
+                          ? `Balance: ${formatBal(balances[info.address])} cta`
+                          : "No balance"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Section
+                title="Step 1: Select Accounts for Multisig"
+                color="purple"
+              >
+                {[1, 2].map((num) => (
+                  <div key={num} className="bg-gray-50 p-3 rounded mb-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Account {num}
+                    </label>
+                    <div className="flex gap-2 flex-wrap">
+                      {Object.keys(wallets).map((name) => (
+                        <button
+                          key={name}
+                          onClick={() => selectWallet(num, name)}
+                          disabled={pubKeys[`acc${num}_wallet`] === name}
+                          className={`px-4 py-2 rounded-lg transition-colors ${
+                            pubKeys[`acc${num}_wallet`] === name
+                              ? "bg-purple-600 text-white"
+                              : "bg-white border border-purple-300 text-purple-700 hover:bg-purple-50"
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                    {pubKeys[`acc${num}`] && (
+                      <p className="mt-2 text-xs text-green-700 bg-green-50 p-2 rounded break-all">
+                        Selected: {pubKeys[`acc${num}_wallet`]}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </Section>
+
+              <Section title="Step 2: Create Multisig Account" color="blue">
+                <Btn
+                  onClick={createMultisig}
+                  disabled={
+                    loading || !pubKeys.acc1 || !pubKeys.acc2 || multisigAddr
+                  }
+                  color="blue"
+                >
+                  {multisigAddr ? "✓ Created" : "Create Multisig (2-of-2)"}
+                </Btn>
+                {multisigAddr && (
+                  <div className="mt-3 p-3 bg-green-50 rounded">
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-mono text-green-700 break-all flex-1">
+                        {multisigAddr}
+                      </p>
+                      <button
+                        onClick={() => copy(multisigAddr)}
+                        className="p-2 hover:bg-green-100 rounded"
+                      >
+                        <Copy className="w-4 h-4 text-green-700" />
+                      </button>
+                    </div>
+                    <p
+                      className={`text-sm mt-2 ${
+                        formatBal(balances[multisigAddr])
+                          ? "text-green-700"
+                          : "text-orange-600"
+                      }`}
+                    >
+                      {formatBal(balances[multisigAddr])
+                        ? `Balance: ${formatBal(balances[multisigAddr])} cta`
+                        : "⚠️ Send tokens!"}
+                    </p>
+                  </div>
+                )}
+              </Section>
+
+              {multisigAddr && (
+                <Section title="Step 3: Generate Transaction" color="indigo">
+                  <input
+                    value={recipient}
+                    onChange={(e) => setRecipient(e.target.value)}
+                    placeholder="Recipient"
+                    className="w-full px-3 py-2 mb-2 border rounded-lg text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <input
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="Amount (ucta)"
+                    className="w-full px-3 py-2 mb-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <Btn
+                    onClick={generateTx}
+                    disabled={loading || unsignedTx}
+                    color="indigo"
+                  >
+                    {unsignedTx ? "✓ Generated" : "Generate Transaction"}
+                  </Btn>
+                </Section>
+              )}
+
+              {unsignedTx && (
+                <Section title="Step 4: Sign Transaction" color="orange">
+                  {[1, 2].map((num) => (
+                    <Btn
+                      key={num}
+                      onClick={() => signTx(num)}
+                      disabled={loading || hasSigned(num)}
+                      color="orange"
+                    >
+                      {hasSigned(num)
+                        ? `✓ Account ${num} Signed`
+                        : `Sign with ${pubKeys[`acc${num}_wallet`]}`}
+                    </Btn>
+                  ))}
+                  {signedTxs.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-sm font-medium">
+                        Signatures: {signedTxs.length}/2
+                      </p>
+                      {signedTxs.map((s, i) => (
+                        <p
+                          key={i}
+                          className="flex items-center gap-2 text-xs text-green-700"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          {s.signer}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </Section>
+              )}
+
+              {signedTxs.length >= 2 && (
+                <Section title="Step 5: Broadcast" color="green">
+                  <Btn
+                    onClick={broadcastTx}
+                    disabled={loading}
+                    color="green"
+                    icon={Send}
+                  >
+                    {loading ? "Broadcasting..." : "Broadcast"}
+                  </Btn>
+                </Section>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

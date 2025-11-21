@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   AlertCircle,
   Wallet,
@@ -8,15 +8,14 @@ import {
   Copy,
   Key,
 } from "lucide-react";
-import { pubkeyToAddress } from "@cosmjs/amino";
-import { Secp256k1HdWallet } from "@cosmjs/amino"; 
-import { StargateClient } from "@cosmjs/stargate";
+import { pubkeyToAddress, Secp256k1HdWallet } from "@cosmjs/amino";
+import {
+  makeMultisignedTx,
+  SigningStargateClient,
+  StargateClient,
+} from "@cosmjs/stargate";
 import { fromBase64, toBase64 } from "@cosmjs/encoding";
-import {  encodePubkey } from "@cosmjs/proto-signing";  
-import { SignMode } from "cosmjs-types/cosmos/tx/signing/v1beta1/signing";
-import { MultiSignature } from "cosmjs-types/cosmos/crypto/multisig/v1beta1/multisig";
-import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
-import { TxRaw, TxBody, AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx"; ;
+import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 
 const TESTNET_CHAIN_ID = "provider";
 const TESTNET_RPC = "https://rpc.provider-sentry-01.ics-testnet.polypore.xyz";
@@ -28,8 +27,29 @@ const MNEMONICS = {
     "throw urge home warm apology rookie pudding divert thunder also seat hello",
   bravo:
     "purpose tide belt gauge invite pole such fringe boring spread monster egg",
-  charlie:
-    "hire feel ramp tail forget grape winner august mask brisk route pride",
+  // charlie:
+  //   "hire feel ramp tail forget grape winner august mask brisk route pride",
+};
+
+// Helper function for balance formatting
+const formatBalance = (balance) => {
+  if (!balance?.length || !balance[0]?.amount) return null;
+  return (parseInt(balance[0].amount) / 1000000).toFixed(6);
+};
+
+// Convert Amino message to Protobuf format
+const aminoMsgToProto = (aminoMsg) => {
+  if (aminoMsg.type === "cosmos-sdk/MsgSend") {
+    return {
+      typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+      value: {
+        fromAddress: aminoMsg.value.from_address,
+        toAddress: aminoMsg.value.to_address,
+        amount: aminoMsg.value.amount,
+      },
+    };
+  }
+  throw new Error(`Unsupported message type: ${aminoMsg.type}`);
 };
 
 function App() {
@@ -37,152 +57,154 @@ function App() {
   const [balances, setBalances] = useState({});
   const [status, setStatus] = useState("Ready to initialize wallets");
   const [loading, setLoading] = useState(false);
-
   const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });
+
   const [multisigAddr, setMultisigAddr] = useState("");
   const [unsignedTxData, setUnsignedTxData] = useState(null);
   const [signedTxs, setSignedTxs] = useState([]);
   const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
   const [amount, setAmount] = useState("1000");
 
-  useEffect(() => {
-    initializeWallets();
-  }, []);
-
-  
-
-
-const initializeWallets = async () => {
-  try {
-    setLoading(true);
-    setStatus("Initializing wallets from mnemonics...");
-
-    const walletInstances = {};
-
-    for (const [name, mnemonic] of Object.entries(MNEMONICS)) {
-      // Use Secp256k1HdWallet instead of DirectSecp256k1HdWallet
-      const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
-        prefix: "cosmos",
-      });
-
-      const [account] = await wallet.getAccounts();
-
-      walletInstances[name] = {
-        wallet,
-        address: account.address,
-        pubKey: toBase64(account.pubkey),
-      };
-
-      await fetchBalance(account.address);
-    }
-
-    setWallets(walletInstances);
-    setStatus(`✓ ${Object.keys(walletInstances).length} wallets initialized! Select 2 for multisig.`);
-  } catch (error) {
-    setStatus(`❌ Error initializing wallets: ${error.message}`);
-    console.error(error);
-  } finally {
-    setLoading(false);
-  }
-};
-
-  const fetchBalance = async (address) => {
+  const fetchBalance = useCallback(async (address) => {
     try {
-      const response = await fetch(
+      const res = await fetch(
         `${TESTNET_REST}/cosmos/bank/v1beta1/balances/${address}`
       );
-      if (!response.ok) {
-        setBalances((prev) => ({ ...prev, [address]: [] }));
-        return;
-      }
-      const data = await response.json();
-      setBalances((prev) => ({ ...prev, [address]: data.balances || [] }));
-    } catch (error) {
-      console.error("Balance fetch error:", error);
+      const data = res.ok ? await res.json() : null;
+      setBalances((prev) => ({ ...prev, [address]: data?.balances || [] }));
+    } catch (err) {
+      console.error("Balance fetch error:", err);
       setBalances((prev) => ({ ...prev, [address]: [] }));
     }
-  };
+  }, []);
 
-  const selectWalletForAccount = (accountNum, walletName) => {
-    const wallet = wallets[walletName];
-    if (!wallet) return;
+  const initializeWallets = useCallback(async () => {
+    try {
+      setLoading(true);
+      setStatus("Initializing wallets from mnemonics...");
 
-    const keyName = `acc${accountNum}`;
+      const walletInstances = {};
+      const balancePromises = [];
 
-    if (pubKeys[keyName] === wallet.pubKey) {
-      setStatus(`⚠️ Account ${accountNum} already has this key`);
+      for (const [name, mnemonic] of Object.entries(MNEMONICS)) {
+        const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
+          prefix: "cosmos",
+        });
+        const [account] = await wallet.getAccounts();
+
+        walletInstances[name] = {
+          wallet,
+          address: account.address,
+          pubKey: toBase64(account.pubkey),
+        };
+
+        balancePromises.push(fetchBalance(account.address));
+      }
+
+      await Promise.all(balancePromises);
+      setWallets(walletInstances);
+      setStatus(
+        `✓ ${
+          Object.keys(walletInstances).length
+        } wallets initialized! Select 2 for multisig.`
+      );
+    } catch (err) {
+      setStatus(`❌ Error initializing wallets: ${err.message}`);
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchBalance]);
+
+  useEffect(() => {
+    initializeWallets();
+  }, [initializeWallets]);
+
+  const selectWalletForAccount = useCallback(
+    (accountNum, walletName) => {
+      const wallet = wallets[walletName];
+      if (!wallet) return;
+
+      const keyName = `acc${accountNum}`;
+      if (pubKeys[keyName] === wallet.pubKey) {
+        setStatus(`⚠️ Account ${accountNum} already has this key`);
+        return;
+      }
+
+      setPubKeys((prev) => ({
+        ...prev,
+        [keyName]: wallet.pubKey,
+        [`${keyName}_address`]: wallet.address,
+        [`${keyName}_wallet`]: walletName,
+      }));
+
+      setStatus(
+        `✓ "${walletName}" selected for Account ${accountNum}\nAddress: ${wallet.address}`
+      );
+    },
+    [wallets, pubKeys]
+  );
+
+  const createMultisig = useCallback(async () => {
+    const { acc1, acc2 } = pubKeys;
+
+    if (!acc1 || !acc2) {
+      setStatus("❌ Please select wallets for both accounts first");
       return;
     }
 
-    setPubKeys((prev) => ({
-      ...prev,
-      [keyName]: wallet.pubKey,
-      [`${keyName}_address`]: wallet.address,
-      [`${keyName}_wallet`]: walletName,
-    }));
+    if (acc1 === acc2) {
+      setStatus("❌ Both keys are identical. Please select different wallets.");
+      return;
+    }
 
-    setStatus(
-      `✓ "${walletName}" selected for Account ${accountNum}\nAddress: ${wallet.address}`
-    );
-  };
-
-  const createMultisig = async () => {
     try {
       setLoading(true);
       setStatus("Creating multisig account...");
 
-      if (!pubKeys.acc1 || !pubKeys.acc2) {
-        setStatus("❌ Please select wallets for both accounts first");
-        return;
-      }
-
-      if (pubKeys.acc1 === pubKeys.acc2) {
-        setStatus(
-          "❌ Error: Both keys are identical. Please select different wallets."
-        );
-        return;
-      }
-
-      const pubkey1 = {
+      const pubkeySecp = (key) => ({
         type: "tendermint/PubKeySecp256k1",
-        value: pubKeys.acc1,
-      };
-      const pubkey2 = {
-        type: "tendermint/PubKeySecp256k1",
-        value: pubKeys.acc2,
-      };
+        value: key,
+      });
 
       const multisigPubkey = {
         type: "tendermint/PubKeyMultisigThreshold",
         value: {
           threshold: "2",
-          pubkeys: [pubkey1, pubkey2],
+          pubkeys: [pubkeySecp(acc1), pubkeySecp(acc2)],
         },
       };
 
       const address = pubkeyToAddress(multisigPubkey, "cosmos");
 
-      setPubKeys((prev) => ({ ...prev, multisigPubkey, pubkey1, pubkey2 }));
+      setPubKeys((prev) => ({
+        ...prev,
+        multisigPubkey,
+        pubkey1: pubkeySecp(acc1),
+        pubkey2: pubkeySecp(acc2),
+      }));
+
       setMultisigAddr(address);
       setStatus(`✓ Multisig created: ${address}`);
 
+      // Fetch balance after a short delay
       setTimeout(() => fetchBalance(address), 1000);
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
+    } catch (err) {
+      setStatus(`❌ Error: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [pubKeys, fetchBalance]);
 
-  const generateTx = async () => {
+  const generateTx = useCallback(async () => {
+    if (!multisigAddr) {
+      setStatus("❌ Create multisig account first");
+      return;
+    }
+
     try {
       setLoading(true);
       setStatus("Generating unsigned transaction...");
-
-      if (!multisigAddr) {
-        setStatus("❌ Create multisig account first");
-        return;
-      }
 
       const client = await StargateClient.connect(TESTNET_RPC);
       const account = await client.getAccount(multisigAddr);
@@ -196,17 +218,14 @@ const initializeWallets = async () => {
         chain_id: TESTNET_CHAIN_ID,
         account_number: String(account.accountNumber),
         sequence: String(account.sequence),
-        fee: {
-          amount: [{ denom: "uatom", amount: "5000" }],
-          gas: "200000",
-        },
+        fee: { amount: [{ denom: "uatom", amount: "5000" }], gas: "200000" },
         msgs: [
           {
             type: "cosmos-sdk/MsgSend",
             value: {
               from_address: multisigAddr,
               to_address: recipient,
-              amount: [{ denom: "uatom", amount: amount }],
+              amount: [{ denom: "uatom", amount }],
             },
           },
         ],
@@ -215,19 +234,15 @@ const initializeWallets = async () => {
 
       setUnsignedTxData(signDoc);
       setStatus("✓ Transaction generated! Now sign with both accounts.");
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
+    } catch (err) {
+      setStatus(`❌ Error: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [multisigAddr, recipient, amount]);
 
-  
-  const signTx = async (accountNum) => {
-    try {
-      setLoading(true);
-      setStatus(`Signing with Account ${accountNum}...`);
-
+  const signTx = useCallback(
+    async (accountNum) => {
       if (!unsignedTxData) {
         setStatus("❌ Generate transaction first");
         return;
@@ -247,36 +262,59 @@ const initializeWallets = async () => {
         return;
       }
 
-      // Sign using amino signing (now available with Secp256k1HdWallet)
-      const { signature, signed } = await walletInfo.wallet.signAmino(
-        walletInfo.address,
-        unsignedTxData
-      );
+      try {
+        setLoading(true);
+        setStatus(`Signing with Account ${accountNum}...`);
 
-      const signatureData = {
-        signer: walletInfo.address,
-        pubKey: walletInfo.pubKey,
-        signature: signature.signature,
-        signedDoc: signed,
-      };
+        const offlineClient = await SigningStargateClient.offline(
+          walletInfo.wallet
+        );
+        const protoMsgs = unsignedTxData.msgs.map(aminoMsgToProto);
 
-      const newSigs = [...signedTxs, signatureData];
-      setSignedTxs(newSigs);
-      setStatus(`✓ Signed by ${walletName} (${newSigs.length}/2)`);
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
-      console.error("Sign error:", error);
-    } finally {
-      setLoading(false);
+        const signerData = {
+          accountNumber: parseInt(unsignedTxData.account_number),
+          sequence: parseInt(unsignedTxData.sequence),
+          chainId: unsignedTxData.chain_id,
+        };
+
+        const { bodyBytes, signatures } = await offlineClient.sign(
+          walletInfo.address,
+          protoMsgs,
+          unsignedTxData.fee,
+          unsignedTxData.memo || "",
+          signerData
+        );
+
+        const signatureData = {
+          signer: walletInfo.address,
+          pubKey: walletInfo.pubKey,
+          signature: toBase64(signatures[0]),
+          bodyBytes,
+          signedDoc: unsignedTxData,
+        };
+
+        const newSigs = [...signedTxs, signatureData];
+        setSignedTxs(newSigs);
+        setStatus(`✓ Signed by ${walletName} (${newSigs.length}/2)`);
+      } catch (err) {
+        setStatus(`❌ Error: ${err.message}`);
+        console.error("Sign error:", err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [unsignedTxData, pubKeys, wallets, signedTxs]
+  );
+
+  const broadcastTx = useCallback(async () => {
+    if (signedTxs.length < 2) {
+      setStatus("❌ Need 2 signatures");
+      return;
     }
-  };
 
-  const broadcastTx = async () => {
     try {
       setLoading(true);
       setStatus("Broadcasting transaction...");
-
-      if (signedTxs.length < 2) throw new Error("Need 2 signatures");
 
       const client = await StargateClient.connect(TESTNET_RPC);
       const accountOnChain = await client.getAccount(multisigAddr);
@@ -285,134 +323,69 @@ const initializeWallets = async () => {
         throw new Error("Multisig account not found on chain");
 
       const firstDoc = signedTxs[0].signedDoc;
+      const signedSequence = parseInt(firstDoc.sequence);
 
-      const msgSendEncoded = MsgSend.encode({
-        fromAddress: multisigAddr,
-        toAddress: recipient,
-        amount: [{ denom: "uatom", amount: amount }],
-      }).finish();
-
-      const txBody = TxBody.fromPartial({
-        messages: [
-          { typeUrl: "/cosmos.bank.v1beta1.MsgSend", value: msgSendEncoded },
-        ],
-        memo: firstDoc.memo || "",
-      });
-
-      const txBodyBytes = TxBody.encode(txBody).finish();
-
-      const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
-      const bitArray = new Uint8Array(1);
-      bitArray[0] = 0b11000000;
-
-      const authInfo = AuthInfo.fromPartial({
-        signerInfos: [
-          {
-            publicKey: multisigPubkey,
-            modeInfo: {
-              multi: {
-                bitarray: { extraBitsStored: 2, elems: bitArray },
-                modeInfos: [
-                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
-                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
-                ],
-              },
-            },
-            sequence: accountOnChain.sequence,
-          },
-        ],
-        fee: {
-          amount: firstDoc.fee.amount.map((coin) => ({
-            denom: coin.denom,
-            amount: String(coin.amount),
-          })),
-          gasLimit: firstDoc.fee.gas,
-        },
-      });
-
-      const authInfoBytes = AuthInfo.encode(authInfo).finish();
-
-      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
-      const orderedSignatures = multisigPubkeys.map((pubkeyInMultisig, i) => {
-        const matchingSig = signedTxs.find(
-          (s) => s.pubKey === pubkeyInMultisig.value
-        );
-        if (!matchingSig)
-          throw new Error(`Missing signature for pubkey at index ${i}`);
-        return fromBase64(matchingSig.signature);
-      });
-
-      const multiSignature = MultiSignature.fromPartial({
-        signatures: orderedSignatures,
-      });
-      const multisigSignatureBytes =
-        MultiSignature.encode(multiSignature).finish();
-
-      const txRaw = TxRaw.fromPartial({
-        bodyBytes: txBodyBytes,
-        authInfoBytes: authInfoBytes,
-        signatures: [multisigSignatureBytes],
-      });
-
-      const txBytes = TxRaw.encode(txRaw).finish();
-
-      let txResult;
-      
-      try {
-        // Broadcast via REST API
-        const broadcastResponse = await fetch(
-          `${TESTNET_REST}/cosmos/tx/v1beta1/txs`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              tx_bytes: Array.from(txBytes),
-              mode: "BROADCAST_MODE_SYNC",
-            }),
-          }
-        );
-
-        txResult = await broadcastResponse.json();
-        console.log("txResult >>>>>>>>",txResult)
-      } catch (error) {
-        console.log("error", error);
+      const bodyBytes = signedTxs[0].bodyBytes;
+      if (!bodyBytes) {
+        throw new Error("Missing bodyBytes from signed transaction.");
       }
 
- 
+      const signatureMap = new Map();
+      signedTxs.forEach((tx) => {
+        signatureMap.set(tx.signer, fromBase64(tx.signature));
+      });
 
-      txResult = await client.broadcastTx(txBytes);
+      console.log("pubKeys.multisigPubkey", pubKeys.multisigPubkey);
+      console.log("signedSequence", signedSequence);
+      console.log("firstDoc.fee", firstDoc.fee);
+      console.log("bodyBytes", bodyBytes);
+      console.log("signatureMap", signatureMap);
 
-      if (txResult.code === 0) {
-        setStatus({
-          success: true,
-          txHash: txResult.transactionHash,
-          height: txResult.height,
-        });
-        setSignedTxs([]);
-        setUnsignedTxData(null);
-        setTimeout(() => {
-          fetchBalance(multisigAddr);
-          fetchBalance(recipient);
-        }, 3000);
-      } else {
-        throw new Error(`Transaction failed: ${txResult.rawLog}`);
-      }
-    } catch (error) {
-      console.error("Broadcast error:", error);
-      setStatus(`❌ Broadcast error: ${error.message}`);
+      const signedMultisigTx = makeMultisignedTx(
+        pubKeys.multisigPubkey,
+        signedSequence,
+        firstDoc.fee,
+        bodyBytes,
+        signatureMap
+      );
+
+      const txBytes = TxRaw.encode(signedMultisigTx).finish();
+      const result = await client.broadcastTx(txBytes);
+      console.log("result", result);
+
+      setStatus({
+        success: true,
+        txHash: result.transactionHash,
+        height: result.height,
+      });
+
+      setSignedTxs([]);
+      setUnsignedTxData(null);
+
+      setTimeout(() => {
+        fetchBalance(multisigAddr);
+        fetchBalance(recipient);
+      }, 3000);
+    } catch (err) {
+      console.error("Broadcast error:", err);
+      setStatus(`❌ Broadcast error: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [signedTxs, multisigAddr, pubKeys, fetchBalance, recipient]);
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
   };
 
-  const formatBalance = (balance) => {
-    if (!balance || balance.length === 0) return null;
-    return (parseInt(balance[0]?.amount || 0) / 1000000).toFixed(6);
-  };
+  const isWalletSigned = useCallback(
+    (accountNum) => {
+      const walletName = pubKeys[`acc${accountNum}_wallet`];
+      const walletAddr = wallets[walletName]?.address;
+      return signedTxs.some((s) => s.signer === walletAddr);
+    },
+    [pubKeys, wallets, signedTxs]
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 p-4 sm:p-8">
@@ -479,6 +452,7 @@ const initializeWallets = async () => {
                         <button
                           onClick={() => copyToClipboard(info.address)}
                           className="p-1 hover:bg-gray-100 rounded"
+                          aria-label="Copy address"
                         >
                           <Copy className="w-4 h-4 text-gray-600" />
                         </button>
@@ -486,8 +460,7 @@ const initializeWallets = async () => {
                       <p className="text-xs font-mono text-gray-600 break-all">
                         {info.address}
                       </p>
-                      {balances[info.address] &&
-                      formatBalance(balances[info.address]) ? (
+                      {formatBalance(balances[info.address]) ? (
                         <p className="text-sm text-green-600 mt-1">
                           Balance: {formatBalance(balances[info.address])} ATOM
                         </p>
@@ -568,12 +541,12 @@ const initializeWallets = async () => {
                       <button
                         onClick={() => copyToClipboard(multisigAddr)}
                         className="p-2 hover:bg-green-100 rounded"
+                        aria-label="Copy multisig address"
                       >
                         <Copy className="w-4 h-4 text-green-700" />
                       </button>
                     </div>
-                    {balances[multisigAddr] &&
-                    formatBalance(balances[multisigAddr]) ? (
+                    {formatBalance(balances[multisigAddr]) ? (
                       <p className="text-sm text-green-700 mt-2">
                         Balance: {formatBalance(balances[multisigAddr])} ATOM
                       </p>
@@ -637,21 +610,10 @@ const initializeWallets = async () => {
                       <button
                         key={num}
                         onClick={() => signTx(num)}
-                        disabled={
-                          loading ||
-                          signedTxs.some(
-                            (s) =>
-                              s.signer ===
-                              wallets[pubKeys[`acc${num}_wallet`]]?.address
-                          )
-                        }
+                        disabled={loading || isWalletSigned(num)}
                         className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 transition-colors"
                       >
-                        {signedTxs.some(
-                          (s) =>
-                            s.signer ===
-                            wallets[pubKeys[`acc${num}_wallet`]]?.address
-                        )
+                        {isWalletSigned(num)
                           ? `✓ Account ${num} Signed`
                           : `Sign with Account ${num} (${
                               pubKeys[`acc${num}_wallet`]

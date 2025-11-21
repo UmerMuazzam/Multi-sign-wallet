@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   AlertCircle,
   Wallet,
@@ -9,22 +9,32 @@ import {
   Key,
 } from "lucide-react";
 import { fromBase64, toBase64 } from "@creatajs/encoding";
-import { encodePubkey } from "@creatajs/proto-signing";
-import { SignMode } from "creatajs-types/creata/tx/signing/v1beta1/signing";
-import { MultiSignature } from "creatajs-types/creata/crypto/multisig/v1beta1/multisig";
-import { MsgSend } from "creatajs-types/creata/bank/v1beta1/tx";
 import { stringToPath } from "@creatajs/crypto";
-import { SigningCreataClient } from "@creatajs/stargate";
-import { AuthInfo, TxBody, TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
+import { makeMultisignedTx, SigningCreataClient } from "@creatajs/stargate";
+import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
 import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
 
 const TESTNET_CHAIN_ID = "local-testnet";
-const TESTNET_RPC = "/rpc"; // Changed to use proxy
 const TESTNET_REST = "/rest"; // Changed to use proxy
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
 
 const MASTER_MNEMONIC =
   "must toilet green moral dilemma layer vacant home bomb ready leader say";
+
+// Convert Amino message to Protobuf format
+const aminoMsgToProto = (aminoMsg) => {
+  if (aminoMsg.type === "creata-sdk/MsgSend") {
+    return {
+      typeUrl: "/creata.bank.v1beta1.MsgSend",
+      value: {
+        fromAddress: aminoMsg.value.from_address,
+        toAddress: aminoMsg.value.to_address,
+        amount: aminoMsg.value.amount,
+      },
+    };
+  }
+  throw new Error(`Unsupported message type: ${aminoMsg.type}`);
+};
 
 function App() {
   const [wallets, setWallets] = useState({});
@@ -56,8 +66,6 @@ function App() {
       for (let i = 0; i < accountNames.length; i++) {
         const name = accountNames[i];
 
-        // Create HD path string and convert to proper format
-        // Path: m/44'/118'/{account_index}'/0/0
         const pathString = `m/44'/118'/${i}'/0/0`;
         const hdPath = stringToPath(pathString);
 
@@ -136,7 +144,6 @@ function App() {
     try {
       setLoading(true);
       setStatus("Creating multisig account...");
-
       if (!pubKeys.acc1 || !pubKeys.acc2) {
         setStatus("❌ Please select wallets for both accounts first");
         return;
@@ -149,13 +156,20 @@ function App() {
         return;
       }
 
+      // Get the actual account objects to access their pubkeys in the correct format
+      const wallet1Name = pubKeys.acc1_wallet;
+      const wallet2Name = pubKeys.acc2_wallet;
+
+      const [account1] = await wallets[wallet1Name].wallet.getAccounts();
+      const [account2] = await wallets[wallet2Name].wallet.getAccounts();
+
       const pubkey1 = {
         type: "augusteum/PubKeySecp256k1",
-        value: pubKeys.acc1,
+        value: toBase64(account1.pubkey),
       };
       const pubkey2 = {
         type: "augusteum/PubKeySecp256k1",
-        value: pubKeys.acc2,
+        value: toBase64(account2.pubkey),
       };
 
       const multisigPubkey = {
@@ -168,7 +182,14 @@ function App() {
 
       const address = pubkeyToAddress(multisigPubkey, "creata");
 
-      setPubKeys((prev) => ({ ...prev, multisigPubkey, pubkey1, pubkey2 }));
+      setPubKeys((prev) => ({
+        ...prev,
+        multisigPubkey,
+        pubkey1,
+        pubkey2,
+        acc1_rawPubkey: account1.pubkey,
+        acc2_rawPubkey: account2.pubkey,
+      }));
       setMultisigAddr(address);
       setStatus(`✓ Multisig created: ${address}`);
 
@@ -227,7 +248,7 @@ function App() {
             },
           },
         ],
-        memo: "CreataChain Multisig transaction",
+        memo: "Multisig transaction ",
       };
 
       setUnsignedTxData(signDoc);
@@ -240,11 +261,8 @@ function App() {
     }
   };
 
-  const signTx = async (accountNum) => {
-    try {
-      setLoading(true);
-      setStatus(`Signing with Account ${accountNum}...`);
-
+  const signTx = useCallback(
+    async (accountNum) => {
       if (!unsignedTxData) {
         setStatus("❌ Generate transaction first");
         return;
@@ -264,150 +282,127 @@ function App() {
         return;
       }
 
-      const { signature, signed } = await walletInfo.wallet.signAmino(
-        walletInfo.address,
-        unsignedTxData
-      );
+      try {
+        setLoading(true);
+        setStatus(`Signing with Account ${accountNum}...`);
 
-      const signatureData = {
-        signer: walletInfo.address,
-        pubKey: walletInfo.pubKey,
-        signature: signature.signature,
-        signedDoc: signed,
-      };
+        const offlineClient = await SigningCreataClient.offline(
+          walletInfo.wallet
+        );
+        const protoMsgs = unsignedTxData.msgs.map(aminoMsgToProto);
 
-      const newSigs = [...signedTxs, signatureData];
-      setSignedTxs(newSigs);
-      setStatus(`✓ Signed by ${walletName} (${newSigs.length}/2)`);
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
-      console.error("Sign error:", error);
-    } finally {
-      setLoading(false);
+        const signerData = {
+          accountNumber: parseInt(unsignedTxData.account_number),
+          sequence: parseInt(unsignedTxData.sequence),
+          chainId: unsignedTxData.chain_id,
+        };
+
+        const { bodyBytes, signatures } = await offlineClient.sign(
+          walletInfo.address,
+          protoMsgs,
+          unsignedTxData.fee,
+          unsignedTxData.memo || "",
+          signerData
+        );
+
+        const signatureData = {
+          signer: walletInfo.address,
+          pubKey: walletInfo.pubKey,
+          signature: toBase64(signatures[0]),
+          bodyBytes,
+          signedDoc: unsignedTxData,
+        };
+
+        const newSigs = [...signedTxs, signatureData];
+        setSignedTxs(newSigs);
+        setStatus(`✓ Signed by ${walletName} (${newSigs.length}/2)`);
+      } catch (err) {
+        setStatus(`❌ Error: ${err.message}`);
+        console.error("Sign error:", err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [unsignedTxData, pubKeys, wallets, signedTxs]
+  );
+
+  const broadcastTx = useCallback(async () => {
+    if (signedTxs.length < 2) {
+      setStatus("❌ Need 2 signatures");
+      return;
     }
-  };
 
-  const broadcastTx = async () => {
     try {
       setLoading(true);
       setStatus("Broadcasting transaction...");
 
-      if (signedTxs.length < 2) throw new Error("Need 2 signatures");
-
       const client = await SigningCreataClient.connect(
         "https://testnet.zen.ry.srv.creatachain.com"
       );
-      
 
       const response = await fetch(
         `${TESTNET_REST}/auth/accounts/${multisigAddr}`
       );
       const data = await response.json();
 
-      // Check if using legacy or modern format
       const result = data.result || data.account || {};
       const value = result.value || result.base_account || result || {};
 
-      const sequence = value.sequence || value.base_account?.sequence || "0";
+      const sequence = Number(
+        value.sequence || value.base_account?.sequence || "0"
+      );
 
       if (!data.height) throw new Error("Multisig account not found on chain");
 
       const firstDoc = signedTxs[0].signedDoc;
 
-      const msgSendEncoded = MsgSend.encode({
-        fromAddress: multisigAddr,
-        toAddress: recipient,
-        amount: [{ denom: "ucta", amount: amount }],
-      }).finish();
-
-      const txBody = TxBody.fromPartial({
-        messages: [
-          { typeUrl: "/creata.bank.v1beta1.MsgSend", value: msgSendEncoded },
-        ],
-        memo: firstDoc.memo || "",
-      });
-
-      const txBodyBytes = TxBody.encode(txBody).finish();
-
-      const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
-      const bitArray = new Uint8Array(1);
-      bitArray[0] = 0b11000000;
-
-      const authInfo = AuthInfo.fromPartial({
-        signerInfos: [
-          {
-            publicKey: multisigPubkey,
-            modeInfo: {
-              multi: {
-                bitarray: { extraBitsStored: 2, elems: bitArray },
-                modeInfos: [
-                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
-                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
-                ],
-              },
-            },
-            sequence: sequence,
-          },
-        ],
-        fee: {
-          amount: firstDoc.fee.amount.map((coin) => ({
-            denom: coin.denom,
-            amount: String(coin.amount),
-          })),
-          gasLimit: firstDoc.fee.gas,
-        },
-      });
-
-      const authInfoBytes = AuthInfo.encode(authInfo).finish();
-
-      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
-      const orderedSignatures = multisigPubkeys.map((pubkeyInMultisig, i) => {
-        const matchingSig = signedTxs.find(
-          (s) => s.pubKey === pubkeyInMultisig.value
-        );
-        if (!matchingSig)
-          throw new Error(`Missing signature for pubkey at index ${i}`);
-        return fromBase64(matchingSig.signature);
-      });
-
-      const multiSignature = MultiSignature.fromPartial({
-        signatures: orderedSignatures,
-      });
-      const multisigSignatureBytes =
-        MultiSignature.encode(multiSignature).finish();
-
-      const txRaw = TxRaw.fromPartial({
-        bodyBytes: txBodyBytes,
-        authInfoBytes: authInfoBytes,
-        signatures: [multisigSignatureBytes],
-      });
-
-      const txBytes = TxRaw.encode(txRaw).finish();
-
-      const txResult = await client.broadcastTx(txBytes);
-
-      if (txResult.code === 0) {
-        setStatus({
-          success: true,
-          txHash: txResult.transactionHash,
-          height: txResult.height,
-        });
-        setSignedTxs([]);
-        setUnsignedTxData(null);
-        setTimeout(() => {
-          fetchBalance(multisigAddr);
-          fetchBalance(recipient);
-        }, 3000);
-      } else {
-        throw new Error(`Transaction failed: ${txResult.rawLog}`);
+      const bodyBytes = signedTxs[0].bodyBytes;
+      if (!bodyBytes) {
+        throw new Error("Missing bodyBytes from signed transaction.");
       }
-    } catch (error) {
-      console.error("Broadcast error:", error);
-      setStatus(`❌ Broadcast error: ${error.message}`);
+
+      const signatureMap = new Map();
+      signedTxs.forEach((tx) => {
+        signatureMap.set(tx.signer, fromBase64(tx.signature));
+      });
+
+      console.log("pubKeys.multisigPubkey", pubKeys.multisigPubkey);
+      console.log("sequence", sequence);
+      console.log("firstDoc.fee", firstDoc.fee);
+      console.log("bodyBytes", bodyBytes);
+      console.log("signatureMap", signatureMap);
+
+      const signedMultisigTx = makeMultisignedTx(
+        pubKeys.multisigPubkey,
+        sequence,
+        firstDoc.fee,
+        bodyBytes,
+        signatureMap
+      );
+
+      const txBytes = TxRaw.encode(signedMultisigTx).finish();
+      const res = await client.broadcastTx(txBytes);
+
+      setStatus({
+        success: true,
+        txHash: res.transactionHash,
+        height: res.height,
+      });
+
+      setSignedTxs([]);
+      setUnsignedTxData(null);
+
+      setTimeout(() => {
+        fetchBalance(multisigAddr);
+        fetchBalance(recipient);
+      }, 3000);
+    } catch (err) {
+      console.error("Broadcast error:", err);
+      setStatus(`❌ Broadcast error: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [signedTxs, multisigAddr, pubKeys, fetchBalance, recipient]);
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);

@@ -17,7 +17,6 @@ export default defineConfig({
       protocolImports: true,
     }),
   ],
-
   resolve: {
     alias: {
       buffer: "buffer",
@@ -26,11 +25,9 @@ export default defineConfig({
       stream: "stream-browserify",
     },
   },
-
   define: {
     global: "globalThis",
   },
-
   server: {
     proxy: {
       "/rpc": {
@@ -44,6 +41,25 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         rewrite: (path) => path.replace(/^\/rest/, ""),
+      },
+      "/broadcast-rpc": {
+        target: "https://testnet.zen.ry.srv.creatachain.com",
+        changeOrigin: true,
+        secure: true,
+        rewrite: (path) => path.replace(/^\/broadcast-rpc/, ""),
+      },
+      "/cosmos-rest": {
+        target: "https://rest.provider-sentry-01.ics-testnet.polypore.xyz",
+        changeOrigin: true,
+        secure: true,
+        rewrite: (path) => path.replace(/^\/cosmos-rest/, ""),
+      },
+
+      "/cosmos-rpc": {
+        target: "https://rpc.provider-sentry-01.ics-testnet.polypore.xyz",
+        changeOrigin: true,
+        secure: true,
+        rewrite: (path) => path.replace(/^\/cosmos-rpc/, ""),
       },
     },
   },

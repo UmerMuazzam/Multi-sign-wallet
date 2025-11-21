@@ -313,17 +313,7 @@ function App() {
         throw new Error("Need at least 2 signatures for this multisig");
       }
 
-      // const client = await StargateClient.connect(TESTNET_RPC);
-
-      try {
-        const client = await StargateClient.connect(
-          "https://node.testnet.creatachain.com"
-        );
-        console.log("client >>>>>>>>>>>>>>>>>>>>>>>>>", client);
-      } catch (error) {
-        console.log("error >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", error);
-      }
-
+      const client = await StargateClient.connect(TESTNET_RPC);
 
       const accountOnChain = await client.getAccount(multisigAddr);
 
@@ -393,6 +383,11 @@ function App() {
         const matchingSig = signedTxs.find(
           (s) => s.pubKey === pubkeyInMultisig.value
         );
+
+        console.log("matchingSig", matchingSig);
+
+       
+
         if (!matchingSig) {
           throw new Error(`Missing signature for pubkey at index ${i}`);
         }
@@ -414,7 +409,7 @@ function App() {
         signatures: [multisigSignatureBytes],
       });
 
-      const txBytes = TxRaw.encode(txRaw).finish();
+      const txBytes = TxRaw.encode(txRaw).finish(); 
       const txResult = await client.broadcastTx(txBytes);
 
       if (txResult.code === 0) {
