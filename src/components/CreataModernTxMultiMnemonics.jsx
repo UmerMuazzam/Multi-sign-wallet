@@ -7,8 +7,7 @@ import {
   Users,
   Copy,
   Key,
-} from "lucide-react";
-import { pubkeyToAddress } from "@creatajs/amino";
+} from "lucide-react"; 
 import { Secp256k1HdWallet } from "@creatajs/amino";
 import { SigningCreataClient } from "@creatajs/stargate";
 import { fromBase64, toBase64 } from "@creatajs/encoding";
@@ -17,6 +16,9 @@ import { SignMode } from "creatajs-types/creata/tx/signing/v1beta1/signing";
 import { MultiSignature } from "creatajs-types/creata/crypto/multisig/v1beta1/multisig";
 import { AuthInfo, TxBody, TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
 import { MsgSend } from "creatajs-types/creata/bank/v1beta1/tx";
+import { generateMultisigAddress } from "../utils/generateMultisigAddress";
+import { Any } from "creatajs-types/google/protobuf/any";
+
 
 const TESTNET_CHAIN_ID = "local-testnet";
 const TESTNET_REST = "/rest";
@@ -30,6 +32,8 @@ const MNEMONICS = {
   charlie:
     "piano lumber net divorce catch number share exist view load flip edit derive valley this icon tail hover donkey shy avoid shrug find quantum",
 };
+
+const THRESHOLD = 2;
 
 function App() {
   const [wallets, setWallets] = useState({});
@@ -173,12 +177,17 @@ function App() {
       const multisigPubkey = {
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
-          threshold: "2",
+          threshold: THRESHOLD,
           pubkeys: [pubkey1, pubkey2, pubkey3],
         },
       };
 
-      const address = pubkeyToAddress(multisigPubkey, "creata");
+      const address = await generateMultisigAddress(
+        [pubKeys.acc1, pubKeys.acc2, pubKeys.acc3],
+        THRESHOLD,
+        "creata"
+      );
+
       console.log("address", address);
       console.log("multisigPubkey", multisigPubkey);
 
@@ -351,7 +360,13 @@ function App() {
 
       const txBodyBytes = TxBody.encode(txBody).finish();
 
-      const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
+      // Fix: Properly encode the multisig pubkey
+      const encodedPubkey = encodePubkey(pubKeys.multisigPubkey);
+      const multisigPubkey = Any.fromPartial({
+        typeUrl: encodedPubkey.type,
+        value: encodedPubkey.value,
+      });
+
 
       // Update bit array for 3 signatures (3 bits set)
       const bitArray = new Uint8Array(1);

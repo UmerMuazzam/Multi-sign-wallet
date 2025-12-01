@@ -33,7 +33,7 @@ const Btn = ({ onClick, disabled, color, children, icon: Icon }) => (
   <button
     onClick={onClick}
     disabled={disabled}
-    className={`w-full bg-${color}-600 text-white py-2 rounded-lg hover:bg-${color}-700 disabled:opacity-50 transition-colors flex items-center justify-center mb-2 gap-2`}
+    className={`w-full bg-gradient-to-r from-${color}-600 to-${color}-700 text-white py-3 rounded-lg hover:from-${color}-700 hover:to-${color}-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center mb-2 gap-2 shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] font-medium`}
   >
     {Icon && <Icon className="w-5 h-5" />}
     {children}
@@ -51,6 +51,8 @@ export default function App() {
   const [signedTxs, setSignedTxs] = useState([]);
   const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
   const [amount, setAmount] = useState("1000");
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [toast, setToast] = useState(null);
 
   const fetchBalance = async (addr) => {
     try {
@@ -235,6 +237,7 @@ export default function App() {
       return setStatus(`❌ Need ${THRESHOLD} signatures`);
     try {
       setLoading(true);
+      setToast({ type: "info", message: "Broadcasting transaction..." });
       const client = await SigningCreataClient.connect(RPC);
       const { account } = await (
         await fetch(`${REST}/creata/auth/v1beta1/accounts/${multisigAddr}`)
@@ -255,6 +258,10 @@ export default function App() {
         txHash: res.transactionHash,
         height: res.height,
       });
+      setToast({ type: "success", message: "🎉 Transaction successful!" });
+      setShowConfetti(true);
+      setTimeout(() => setShowConfetti(false), 5000);
+      setTimeout(() => setToast(null), 4000);
       setSignedTxs([]);
       setUnsignedTx(null);
       setTimeout(() => {
@@ -263,6 +270,8 @@ export default function App() {
       }, 3000);
     } catch (e) {
       setStatus(`❌ ${e.message}`);
+      setToast({ type: "error", message: `Transaction failed: ${e.message}` });
+      setTimeout(() => setToast(null), 4000);
     } finally {
       setLoading(false);
     }
@@ -274,30 +283,102 @@ export default function App() {
     );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 p-4 sm:p-8">
-      <div className="max-w-5xl mx-auto">
-        <div className="bg-white rounded-lg shadow-lg p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <Users className="w-8 h-8 text-indigo-600" />
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4 sm:p-8 relative overflow-hidden">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed top-4 right-4 z-50 p-4 rounded-xl shadow-2xl backdrop-blur-xl border-2 min-w-[300px] animate-toast-in ${
+            toast.type === "success"
+              ? "bg-green-500/20 border-green-400/50"
+              : toast.type === "error"
+              ? "bg-red-500/20 border-red-400/50"
+              : "bg-blue-500/20 border-blue-400/50"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            {toast.type === "success" && (
+              <CheckCircle className="w-6 h-6 text-green-400 animate-bounce" />
+            )}
+            {toast.type === "error" && (
+              <AlertCircle className="w-6 h-6 text-red-400 animate-pulse" />
+            )}
+            {toast.type === "info" && (
+              <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+            )}
+            <p
+              className={`font-medium ${
+                toast.type === "success"
+                  ? "text-green-200"
+                  : toast.type === "error"
+                  ? "text-red-200"
+                  : "text-blue-200"
+              }`}
+            >
+              {toast.message}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Confetti Effect */}
+      {showConfetti && (
+        <div className="fixed inset-0 pointer-events-none z-40">
+          {[...Array(50)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute w-3 h-3 animate-confetti"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: "-10%",
+                backgroundColor: [
+                  "#ef4444",
+                  "#f59e0b",
+                  "#10b981",
+                  "#3b82f6",
+                  "#8b5cf6",
+                  "#ec4899",
+                ][Math.floor(Math.random() * 6)],
+                animationDelay: `${Math.random() * 0.5}s`,
+                animationDuration: `${2 + Math.random() * 2}s`,
+                transform: `rotate(${Math.random() * 360}deg)`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Animated background elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
+        <div className="absolute top-40 right-10 w-72 h-72 bg-indigo-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+      </div>
+
+      <div className="max-w-5xl mx-auto relative z-10">
+        <div className="bg-white/10 backdrop-blur-xl rounded-2xl shadow-2xl p-6 sm:p-8 border border-white/20">
+          <div className="flex items-center gap-3 mb-6 animate-fade-in">
+            <div className="p-3 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl shadow-lg">
+              <Users className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white drop-shadow-lg">
               CreataChain Multisig ({THRESHOLD}-of-3)
             </h1>
           </div>
           <div
-            className={`mb-6 p-4 rounded-lg border ${
+            className={`mb-6 p-4 rounded-xl border backdrop-blur-sm transition-all duration-500 animate-slide-in ${
               status.txHash
-                ? "bg-green-50 border-green-200"
-                : "bg-blue-50 border-blue-200"
+                ? "bg-green-500/20 border-green-400/50"
+                : "bg-blue-500/20 border-blue-400/50"
             }`}
           >
             <div className="flex items-start gap-3">
               {status.txHash ? (
-                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                <CheckCircle className="w-5 h-5 text-green-300 mt-0.5 animate-bounce" />
               ) : (
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-blue-300 mt-0.5 animate-pulse" />
               )}
               {status.txHash ? (
-                <div className="text-sm text-green-800">
+                <div className="text-sm text-green-100">
                   <p className="font-semibold">✅ Success!</p>
                   <p className="mt-1 font-mono break-all">
                     TxHash:{" "}
@@ -305,7 +386,7 @@ export default function App() {
                       href={`https://explorer.testnet.creatachain.com/txs/${status.txHash}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="underline text-blue-600 hover:text-blue-800"
+                      className="underline text-blue-300 hover:text-blue-200 transition-colors"
                     >
                       {status.txHash}
                     </a>
@@ -313,7 +394,7 @@ export default function App() {
                   <p>Height: {status.height}</p>
                 </div>
               ) : (
-                <p className="text-sm text-blue-800 whitespace-pre-wrap break-words">
+                <p className="text-sm text-blue-100 whitespace-pre-wrap break-words">
                   {status}
                 </p>
               )}
@@ -322,38 +403,41 @@ export default function App() {
 
           {!Object.keys(wallets).length ? (
             <div className="text-center py-8">
-              <p className="text-gray-600">Initializing...</p>
+              <p className="text-gray-300 animate-pulse">Initializing...</p>
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-700 mb-3">
+              <div className="bg-white/5 backdrop-blur-sm p-4 rounded-xl border border-white/10 hover:border-white/20 transition-all duration-300 animate-slide-in">
+                <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                  <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
                   Available Accounts
                 </h3>
                 <div className="space-y-2">
-                  {Object.entries(wallets).map(([name, info]) => (
-                    <div key={name} className="bg-white p-3 rounded border">
+                  {Object.entries(wallets).map(([name, info], idx) => (
+                    <div
+                      key={name}
+                      className="bg-white/10 p-3 rounded-lg border border-white/10 hover:bg-white/15 hover:scale-[1.02] transition-all duration-300 group"
+                      style={{ animationDelay: `${idx * 100}ms` }}
+                    >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-semibold text-gray-800">
-                          {name}
-                        </span>
+                        <span className="font-semibold text-white">{name}</span>
                         <button
                           onClick={() =>
                             navigator.clipboard.writeText(info.address)
                           }
-                          className="p-1 hover:bg-gray-100 rounded"
+                          className="p-1 hover:bg-white/20 rounded transition-all duration-200 group-hover:scale-110"
                         >
-                          <Copy className="w-4 h-4 text-gray-600" />
+                          <Copy className="w-4 h-4 text-gray-300" />
                         </button>
                       </div>
-                      <p className="text-xs font-mono text-gray-600 break-all">
+                      <p className="text-xs font-mono text-gray-300 break-all">
                         {info.address}
                       </p>
                       <p
                         className={`text-sm mt-1 ${
                           formatBal(balances[info.address])
-                            ? "text-green-600"
-                            : "text-orange-600"
+                            ? "text-green-400"
+                            : "text-orange-400"
                         }`}
                       >
                         {formatBal(balances[info.address])
@@ -365,13 +449,19 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="border-2 border-purple-200 rounded-lg p-4">
-                <h3 className="font-semibold text-gray-800 mb-3">
+              <div
+                className="border-2 border-purple-500/30 rounded-xl p-4 bg-gradient-to-br from-purple-500/10 to-transparent backdrop-blur-sm hover:border-purple-500/50 transition-all duration-300 animate-slide-in"
+                style={{ animationDelay: "200ms" }}
+              >
+                <h3 className="font-semibold text-white mb-3">
                   Step 1: Select 3 Accounts (Threshold: {THRESHOLD})
                 </h3>
                 {[1, 2, 3].map((num) => (
-                  <div key={num} className="bg-gray-50 p-3 rounded mb-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <div
+                    key={num}
+                    className="bg-white/5 p-3 rounded-lg mb-2 hover:bg-white/10 transition-all duration-300"
+                  >
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Account {num}
                     </label>
                     <div className="flex gap-2 flex-wrap">
@@ -380,10 +470,10 @@ export default function App() {
                           key={name}
                           onClick={() => selectWallet(num, name)}
                           disabled={pubKeys[`acc${num}_wallet`] === name}
-                          className={`px-4 py-2 rounded-lg transition-colors ${
+                          className={`px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 ${
                             pubKeys[`acc${num}_wallet`] === name
-                              ? "bg-purple-600 text-white"
-                              : "bg-white border border-purple-300 text-purple-700 hover:bg-purple-50"
+                              ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg"
+                              : "bg-white/10 border border-purple-400/30 text-purple-200 hover:bg-white/20 hover:border-purple-400/50"
                           }`}
                         >
                           {name}
@@ -391,7 +481,7 @@ export default function App() {
                       ))}
                     </div>
                     {pubKeys[`acc${num}`] && (
-                      <p className="mt-2 text-xs text-green-700 bg-green-50 p-2 rounded break-all">
+                      <p className="mt-2 text-xs text-green-300 bg-green-500/20 p-2 rounded break-all animate-fade-in">
                         Selected: {pubKeys[`acc${num}_wallet`]}
                       </p>
                     )}
@@ -399,8 +489,11 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="border-2 border-blue-200 rounded-lg p-4">
-                <h3 className="font-semibold text-gray-800 mb-3">
+              <div
+                className="border-2 border-blue-500/30 rounded-xl p-4 bg-gradient-to-br from-blue-500/10 to-transparent backdrop-blur-sm hover:border-blue-500/50 transition-all duration-300 animate-slide-in"
+                style={{ animationDelay: "400ms" }}
+              >
+                <h3 className="font-semibold text-white mb-3">
                   Step 2: Create Multisig Account
                 </h3>
                 <Btn
@@ -417,25 +510,25 @@ export default function App() {
                     : `Create Multisig (${THRESHOLD}-of-3)`}
                 </Btn>
                 {multisigAddr && (
-                  <div className="mt-3 p-3 bg-green-50 rounded">
+                  <div className="mt-3 p-3 bg-green-500/20 rounded-lg border border-green-400/30 animate-fade-in">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-mono text-green-700 break-all flex-1">
+                      <p className="text-xs font-mono text-green-200 break-all flex-1">
                         {multisigAddr}
                       </p>
                       <button
                         onClick={() =>
                           navigator.clipboard.writeText(multisigAddr)
                         }
-                        className="p-2 hover:bg-green-100 rounded"
+                        className="p-2 hover:bg-green-500/30 rounded transition-all duration-200 hover:scale-110"
                       >
-                        <Copy className="w-4 h-4 text-green-700" />
+                        <Copy className="w-4 h-4 text-green-300" />
                       </button>
                     </div>
                     <p
                       className={`text-sm mt-2 ${
                         formatBal(balances[multisigAddr])
-                          ? "text-green-700"
-                          : "text-orange-600"
+                          ? "text-green-300"
+                          : "text-orange-300"
                       }`}
                     >
                       {formatBal(balances[multisigAddr])
@@ -447,22 +540,25 @@ export default function App() {
               </div>
 
               {multisigAddr && (
-                <div className="border-2 border-indigo-200 rounded-lg p-4">
-                  <h3 className="font-semibold text-gray-800 mb-3">
+                <div
+                  className="border-2 border-indigo-500/30 rounded-xl p-4 bg-gradient-to-br from-indigo-500/10 to-transparent backdrop-blur-sm hover:border-indigo-500/50 transition-all duration-300 animate-slide-in"
+                  style={{ animationDelay: "600ms" }}
+                >
+                  <h3 className="font-semibold text-white mb-3">
                     Step 3: Generate Transaction
                   </h3>
                   <input
                     value={recipient}
                     onChange={(e) => setRecipient(e.target.value)}
                     placeholder="Recipient"
-                    className="w-full px-3 py-2 mb-2 border rounded-lg text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 mb-2 border border-white/20 rounded-lg text-xs font-mono bg-white/5 text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:bg-white/10 transition-all duration-300"
                   />
                   <input
                     type="number"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="Amount (ucta)"
-                    className="w-full px-3 py-2 mb-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 mb-2 border border-white/20 rounded-lg bg-white/5 text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:bg-white/10 transition-all duration-300"
                   />
                   <Btn
                     onClick={generateTx}
@@ -475,8 +571,11 @@ export default function App() {
               )}
 
               {unsignedTx && (
-                <div className="border-2 border-orange-200 rounded-lg p-4">
-                  <h3 className="font-semibold text-gray-800 mb-3">
+                <div
+                  className="border-2 border-orange-500/30 rounded-xl p-4 bg-gradient-to-br from-orange-500/10 to-transparent backdrop-blur-sm hover:border-orange-500/50 transition-all duration-300 animate-slide-in"
+                  style={{ animationDelay: "800ms" }}
+                >
+                  <h3 className="font-semibold text-white mb-3">
                     Step 4: Sign Transaction
                   </h3>
                   {[1, 2, 3].map((num) => (
@@ -492,14 +591,15 @@ export default function App() {
                     </Btn>
                   ))}
                   {signedTxs.length > 0 && (
-                    <div className="mt-3">
-                      <p className="text-sm font-medium">
+                    <div className="mt-3 animate-fade-in">
+                      <p className="text-sm font-medium text-white">
                         Signatures: {signedTxs.length}/{THRESHOLD}
                       </p>
                       {signedTxs.map((s, i) => (
                         <p
                           key={i}
-                          className="flex items-center gap-2 text-xs text-green-700"
+                          className="flex items-center gap-2 text-xs text-green-300 animate-slide-in"
+                          style={{ animationDelay: `${i * 100}ms` }}
                         >
                           <CheckCircle className="w-4 h-4" />
                           {s.signer}
@@ -511,8 +611,11 @@ export default function App() {
               )}
 
               {signedTxs.length >= THRESHOLD && (
-                <div className="border-2 border-green-200 rounded-lg p-4">
-                  <h3 className="font-semibold text-gray-800 mb-3">
+                <div
+                  className="border-2 border-green-500/30 rounded-xl p-4 bg-gradient-to-br from-green-500/10 to-transparent backdrop-blur-sm hover:border-green-500/50 transition-all duration-300 animate-slide-in animate-pulse-glow"
+                  style={{ animationDelay: "1000ms" }}
+                >
+                  <h3 className="font-semibold text-white mb-3">
                     Step 5: Broadcast
                   </h3>
                   <Btn
@@ -532,3 +635,41 @@ export default function App() {
     </div>
   );
 }
+
+<style>{`
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(34, 197, 94, 0.3); }
+  50% { box-shadow: 0 0 40px rgba(34, 197, 94, 0.6); }
+}
+.animate-blob {
+  animation: blob 7s infinite;
+}
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+.animate-fade-in {
+  animation: fade-in 0.5s ease-out;
+}
+.animate-slide-in {
+  animation: slide-in 0.6s ease-out;
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+`}</style>;
