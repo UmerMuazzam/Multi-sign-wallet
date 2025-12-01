@@ -19,16 +19,16 @@ import { AuthInfo, TxBody, TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
 import { MsgSend } from "creatajs-types/creata/bank/v1beta1/tx";
 
 const TESTNET_CHAIN_ID = "local-testnet";
-const TESTNET_REST = "/rest"; // Changed to use proxy
+const TESTNET_REST = "/rest";
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
 
 const MNEMONICS = {
   alice:
-    "must toilet green moral dilemma layer vacant home bomb ready leader say",
+    "captain tenant lottery olive limb boil neck dignity marine weekend tongue message invite bless loan story movie spoon panel receive purpose toilet twelve depart",
   bravo:
-    "discover foster jump into swim neck ice guard critic surge online embrace",
-  //   charlie:
-  //     "happy doll erode where invest clog health you critic rose member sun",
+    "axis slam drill error museum uncover hazard alley dream mansion ranch trophy give robust saddle describe quiz insect pool ball zebra success general artwork",
+  charlie:
+    "piano lumber net divorce catch number share exist view load flip edit derive valley this icon tail hover donkey shy avoid shrug find quantum",
 };
 
 function App() {
@@ -37,7 +37,7 @@ function App() {
   const [status, setStatus] = useState("Ready to initialize wallets");
   const [loading, setLoading] = useState(false);
 
-  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });
+  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "", acc3: "" });
   const [multisigAddr, setMultisigAddr] = useState("");
   const [unsignedTxData, setUnsignedTxData] = useState(null);
   const [signedTxs, setSignedTxs] = useState([]);
@@ -56,7 +56,6 @@ function App() {
       const walletInstances = {};
 
       for (const [name, mnemonic] of Object.entries(MNEMONICS)) {
-        // Use Secp256k1HdWallet instead of DirectSecp256k1HdWallet
         const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
           prefix: "creata",
         });
@@ -76,7 +75,7 @@ function App() {
       setStatus(
         `✓ ${
           Object.keys(walletInstances).length
-        } wallets initialized! Select 2 for multisig.`
+        } wallets initialized! Select 3 for multisig.`
       );
     } catch (error) {
       setStatus(`❌ Error initializing wallets: ${error.message}`);
@@ -114,6 +113,17 @@ function App() {
       return;
     }
 
+    // Check if this wallet is already selected for another account
+    const alreadySelected = [1, 2, 3].some((num) => {
+      const otherKey = `acc${num}`;
+      return num !== accountNum && pubKeys[`${otherKey}_wallet`] === walletName;
+    });
+
+    if (alreadySelected) {
+      setStatus(`⚠️ ${walletName} is already selected for another account`);
+      return;
+    }
+
     setPubKeys((prev) => ({
       ...prev,
       [keyName]: wallet.pubKey,
@@ -131,14 +141,18 @@ function App() {
       setLoading(true);
       setStatus("Creating multisig account...");
 
-      if (!pubKeys.acc1 || !pubKeys.acc2) {
-        setStatus("❌ Please select wallets for both accounts first");
+      if (!pubKeys.acc1 || !pubKeys.acc2 || !pubKeys.acc3) {
+        setStatus("❌ Please select wallets for all 3 accounts first");
         return;
       }
 
-      if (pubKeys.acc1 === pubKeys.acc2) {
+      if (
+        pubKeys.acc1 === pubKeys.acc2 ||
+        pubKeys.acc1 === pubKeys.acc3 ||
+        pubKeys.acc2 === pubKeys.acc3
+      ) {
         setStatus(
-          "❌ Error: Both keys are identical. Please select different wallets."
+          "❌ Error: Duplicate keys detected. Please select different wallets."
         );
         return;
       }
@@ -151,18 +165,30 @@ function App() {
         type: "augusteum/PubKeySecp256k1",
         value: pubKeys.acc2,
       };
+      const pubkey3 = {
+        type: "augusteum/PubKeySecp256k1",
+        value: pubKeys.acc3,
+      };
 
       const multisigPubkey = {
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
           threshold: "2",
-          pubkeys: [pubkey1, pubkey2],
+          pubkeys: [pubkey1, pubkey2, pubkey3],
         },
       };
 
       const address = pubkeyToAddress(multisigPubkey, "creata");
+      console.log("address", address);
+      console.log("multisigPubkey", multisigPubkey);
 
-      setPubKeys((prev) => ({ ...prev, multisigPubkey, pubkey1, pubkey2 }));
+      setPubKeys((prev) => ({
+        ...prev,
+        multisigPubkey,
+        pubkey1,
+        pubkey2,
+        pubkey3,
+      }));
       setMultisigAddr(address);
       setStatus(`✓ Multisig created: ${address}`);
 
@@ -189,7 +215,6 @@ function App() {
       );
       const data = await response.json();
 
-      // Check if using legacy or modern format
       const result = data.result || data.account || {};
       const value = result.value || result.base_account || result || {};
 
@@ -225,7 +250,7 @@ function App() {
       };
 
       setUnsignedTxData(signDoc);
-      setStatus("✓ Transaction generated! Now sign with both accounts.");
+      setStatus("✓ Transaction generated! Now sign with all 3 accounts.");
     } catch (error) {
       setStatus(`❌ Error: ${error.message}`);
     } finally {
@@ -257,7 +282,6 @@ function App() {
         return;
       }
 
-      // Sign using amino signing (now available with Secp256k1HdWallet)
       const { signature, signed } = await walletInfo.wallet.signAmino(
         walletInfo.address,
         unsignedTxData
@@ -272,7 +296,7 @@ function App() {
 
       const newSigs = [...signedTxs, signatureData];
       setSignedTxs(newSigs);
-      setStatus(`✓ Signed by ${walletName} (${newSigs.length}/2)`);
+      setStatus(`✓ Signed by ${walletName} (${newSigs.length}/3)`);
     } catch (error) {
       setStatus(`❌ Error: ${error.message}`);
       console.error("Sign error:", error);
@@ -282,16 +306,15 @@ function App() {
   };
 
   const broadcastTx = async () => {
-    console.log("wallets",wallets);
-    console.log("pubKeys",pubKeys);
-    console.log("signedTxs",signedTxs);
-
+    console.log("wallets", wallets);
+    console.log("pubKeys", pubKeys);
+    console.log("signedTxs", signedTxs);
 
     try {
       setLoading(true);
       setStatus("Broadcasting transaction...");
 
-      if (signedTxs.length < 2) throw new Error("Need 2 signatures");
+      if (signedTxs.length < 3) throw new Error("Need 3 signatures");
 
       const client = await SigningCreataClient.connect(
         "https://testnet.zen.ry.srv.creatachain.com"
@@ -330,8 +353,9 @@ function App() {
 
       const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
 
+      // Update bit array for 3 signatures (3 bits set)
       const bitArray = new Uint8Array(1);
-      bitArray[0] = 0b11000000;
+      bitArray[0] = 0b11100000; // 3 bits set for 3 signatures
 
       const authInfo = AuthInfo.fromPartial({
         signerInfos: [
@@ -339,8 +363,9 @@ function App() {
             publicKey: multisigPubkey,
             modeInfo: {
               multi: {
-                bitarray: { extraBitsStored: 2, elems: bitArray },
+                bitarray: { extraBitsStored: 3, elems: bitArray },
                 modeInfos: [
+                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
                   { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
                   { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
                 ],
@@ -366,13 +391,11 @@ function App() {
         const matchingSig = signedTxs.find(
           (s) => s.pubKey === pubkeyInMultisig.value
         );
-        console.log("matchingSig",matchingSig);
+        console.log("matchingSig", matchingSig);
         if (!matchingSig)
           throw new Error(`Missing signature for pubkey at index ${i}`);
         return fromBase64(matchingSig.signature);
       });
-
-       
 
       const multiSignature = MultiSignature.fromPartial({
         signatures: orderedSignatures,
@@ -429,7 +452,7 @@ function App() {
           <div className="flex items-center gap-3 mb-6">
             <Users className="w-8 h-8 text-purple-600" />
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
-              Creata Multisig (2-of-3) - Local Signing With Multi Mnemonics
+              Creata Multisig (3-of-3) - Local Signing With Multi Mnemonics
             </h1>
           </div>
 
@@ -511,10 +534,10 @@ function App() {
 
               <div className="border-2 border-purple-200 rounded-lg p-4">
                 <h3 className="font-semibold text-gray-800 mb-3">
-                  Step 1: Select Wallets for Multisig
+                  Step 1: Select Wallets for Multisig (All 3 Required)
                 </h3>
                 <div className="space-y-4">
-                  {[1, 2].map((num) => (
+                  {[1, 2, 3].map((num) => (
                     <div key={num} className="bg-gray-50 p-3 rounded">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Account {num}
@@ -556,13 +579,17 @@ function App() {
                 <button
                   onClick={createMultisig}
                   disabled={
-                    loading || !pubKeys.acc1 || !pubKeys.acc2 || multisigAddr
+                    loading ||
+                    !pubKeys.acc1 ||
+                    !pubKeys.acc2 ||
+                    !pubKeys.acc3 ||
+                    multisigAddr
                   }
                   className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
                   {multisigAddr
                     ? "✓ Multisig Created"
-                    : "Create Multisig (2-of-2)"}
+                    : "Create Multisig (3-of-3)"}
                 </button>
                 {multisigAddr && (
                   <div className="mt-3 p-3 bg-green-50 rounded">
@@ -638,10 +665,10 @@ function App() {
               {unsignedTxData && (
                 <div className="border-2 border-orange-200 rounded-lg p-4">
                   <h3 className="font-semibold text-gray-800 mb-3">
-                    Step 4: Sign Transaction
+                    Step 4: Sign Transaction (All 3 Signatures Required)
                   </h3>
                   <div className="space-y-2">
-                    {[1, 2].map((num) => (
+                    {[1, 2, 3].map((num) => (
                       <button
                         key={num}
                         onClick={() => signTx(num)}
@@ -670,7 +697,7 @@ function App() {
                   {signedTxs.length > 0 && (
                     <div className="mt-3 space-y-2">
                       <p className="text-sm font-medium">
-                        Signatures: {signedTxs.length}/2
+                        Signatures: {signedTxs.length}/3
                       </p>
                       {signedTxs.map((sig, i) => (
                         <div
@@ -686,7 +713,7 @@ function App() {
                 </div>
               )}
 
-              {signedTxs.length >= 2 && (
+              {signedTxs.length >= 3 && (
                 <div className="border-2 border-green-200 rounded-lg p-4">
                   <h3 className="font-semibold text-gray-800 mb-3">
                     Step 5: Broadcast Transaction

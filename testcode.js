@@ -1,145 +1,275 @@
-require('dotenv').config();
-const { strict: assert } = require('assert');
-const { toHex } = require('@cosmjs/encoding');
-const { coins, createMultisigThresholdPubkey, encodeSecp256k1Pubkey, pubkeyToAddress, makeCosmoshubPath } = require('@cosmjs/amino');
-const { assertIsDeliverTxSuccess, SigningStargateClient, StargateClient, makeMultisignedTx } = require('@cosmjs/stargate');
-const { Secp256k1HdWallet } = require('@cosmjs/amino');
-const { TxRaw } = require("cosmjs-types/cosmos/tx/v1beta1/tx");
+import {
+  createMultisigThresholdPubkey,
+  encodeSecp256k1Pubkey,
+  makeCosmoshubPath,
+  pubkeyToAddress,
+  Secp256k1HdWallet,
+} from "@cosmjs/amino";
+import { coins } from "@cosmjs/proto-signing";
+import { assert } from "@cosmjs/utils";
+import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
+import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 
-async function getMnemonicPubKeyAndAddress(mnemonic, prefix) {
-  const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
-    hdPaths: [makeCosmoshubPath(0)],
+import { MsgSendEncodeObject } from "./encodeobjects";
+import { makeCompactBitArray, makeMultisignedTx } from "./multisignature";
+import { SignerData, SigningStargateClient } from "./signingstargateclient";
+import { assertIsDeliverTxSuccess, StargateClient } from "./stargateclient";
+import { faucet, pendingWithoutSimapp, simapp } from "./testutils.spec";
+
+describe("multisignature", () => {
+  describe("makeCompactBitArray", () => {
+    it("works for 0 bits of different lengths", () => {
+      expect(makeCompactBitArray([])).toEqual({ elems: new Uint8Array([]), extraBitsStored: 0 });
+      expect(makeCompactBitArray([false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 1,
+      });
+      expect(makeCompactBitArray([false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(makeCompactBitArray([false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 3,
+      });
+      expect(makeCompactBitArray([false, false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 4,
+      });
+      expect(makeCompactBitArray([false, false, false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 5,
+      });
+      expect(makeCompactBitArray([false, false, false, false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 6,
+      });
+      expect(makeCompactBitArray([false, false, false, false, false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 7,
+      });
+      expect(makeCompactBitArray([false, false, false, false, false, false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000]),
+        extraBitsStored: 0,
+      });
+      expect(makeCompactBitArray([false, false, false, false, false, false, false, false, false])).toEqual({
+        elems: new Uint8Array([0b00000000, 0b00000000]),
+        extraBitsStored: 1,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, false, false, false, false, false, false]),
+      ).toEqual({ elems: new Uint8Array([0b00000000, 0b00000000]), extraBitsStored: 2 });
+    });
+
+    it("works for 1 bits of different lengths", () => {
+      expect(makeCompactBitArray([])).toEqual({ elems: new Uint8Array([]), extraBitsStored: 0 });
+      expect(makeCompactBitArray([true])).toEqual({
+        elems: new Uint8Array([0b10000000]),
+        extraBitsStored: 1,
+      });
+      expect(makeCompactBitArray([true, true])).toEqual({
+        elems: new Uint8Array([0b11000000]),
+        extraBitsStored: 2,
+      });
+      expect(makeCompactBitArray([true, true, true])).toEqual({
+        elems: new Uint8Array([0b11100000]),
+        extraBitsStored: 3,
+      });
+      expect(makeCompactBitArray([true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11110000]),
+        extraBitsStored: 4,
+      });
+      expect(makeCompactBitArray([true, true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11111000]),
+        extraBitsStored: 5,
+      });
+      expect(makeCompactBitArray([true, true, true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11111100]),
+        extraBitsStored: 6,
+      });
+      expect(makeCompactBitArray([true, true, true, true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11111110]),
+        extraBitsStored: 7,
+      });
+      expect(makeCompactBitArray([true, true, true, true, true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11111111]),
+        extraBitsStored: 0,
+      });
+      expect(makeCompactBitArray([true, true, true, true, true, true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11111111, 0b10000000]),
+        extraBitsStored: 1,
+      });
+      expect(makeCompactBitArray([true, true, true, true, true, true, true, true, true, true])).toEqual({
+        elems: new Uint8Array([0b11111111, 0b11000000]),
+        extraBitsStored: 2,
+      });
+    });
+
+    it("works for 1 bit in different places", () => {
+      expect(
+        makeCompactBitArray([true, false, false, false, false, false, false, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b10000000, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, true, false, false, false, false, false, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b01000000, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, true, false, false, false, false, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00100000, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, true, false, false, false, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00010000, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, true, false, false, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00001000, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, false, true, false, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00000100, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, false, false, true, false, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00000010, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, false, false, false, true, false, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00000001, 0b00000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, false, false, false, false, true, false]),
+      ).toEqual({
+        elems: new Uint8Array([0b00000000, 0b10000000]),
+        extraBitsStored: 2,
+      });
+      expect(
+        makeCompactBitArray([false, false, false, false, false, false, false, false, false, true]),
+      ).toEqual({
+        elems: new Uint8Array([0b00000000, 0b01000000]),
+        extraBitsStored: 2,
+      });
+    });
   });
-  const [account] = await wallet.getAccounts();
-  const secp256k1PubKey = encodeSecp256k1Pubkey(account.pubkey);
-  const address = pubkeyToAddress(secp256k1PubKey, prefix);
-  return { wallet, secp256k1PubKey, pubkey: toHex(account.pubkey), address };
-}
 
+  describe("makeMultisignedTx", () => {
+    it("works", async () => {
+      pendingWithoutSimapp();
+      const multisigAccountAddress = "cosmos1h90ml36rcu7yegwduzgzderj2jmq49hcpfclw9";
 
-async function signInstruction(mnemonic, instruction) {
-  const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
-    hdPaths: [makeCosmoshubPath(0)],
+      // On the composer's machine signing instructions are created.
+      // The composer does not need to be one of the signers.
+      const signingInstruction = await (async () => {
+        const client = await StargateClient.connect(simapp.tendermintUrl);
+        const accountOnChain = await client.getAccount(multisigAccountAddress);
+        assert(accountOnChain, "Account does not exist on chain");
+
+        const msgSend: MsgSend = {
+          fromAddress: multisigAccountAddress,
+          toAddress: "cosmos19rvl6ja9h0erq9dc2xxfdzypc739ej8k5esnhg",
+          amount: coins(1234, "ucosm"),
+        };
+        const msg: MsgSendEncodeObject = {
+          typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+          value: msgSend,
+        };
+        const gasLimit = 200000;
+        const fee = {
+          amount: coins(2000, "ucosm"),
+          gas: gasLimit.toString(),
+        };
+
+        return {
+          accountNumber: accountOnChain.accountNumber,
+          sequence: accountOnChain.sequence,
+          chainId: await client.getChainId(),
+          msgs: [msg],
+          fee: fee,
+          memo: "Use your tokens wisely",
+        };
+      })();
+
+      const [
+        [pubkey0, signature0, bodyBytes],
+        [pubkey1, signature1],
+        [pubkey2, signature2],
+        [pubkey3, signature3],
+        [pubkey4, signature4],
+      ] = await Promise.all(
+        [0, 1, 2, 3, 4].map(async (i) => {
+          // Signing environment
+          const wallet = await Secp256k1HdWallet.fromMnemonic(faucet.mnemonic, {
+            hdPaths: [makeCosmoshubPath(i)],
+          });
+          const pubkey = encodeSecp256k1Pubkey((await wallet.getAccounts())[0].pubkey);
+          const address = (await wallet.getAccounts())[0].address;
+          const signingClient = await SigningStargateClient.offline(wallet);
+          const signerData: SignerData = {
+            accountNumber: signingInstruction.accountNumber,
+            sequence: signingInstruction.sequence,
+            chainId: signingInstruction.chainId,
+          };
+          const { bodyBytes: bb, signatures } = await signingClient.sign(
+            address,
+            signingInstruction.msgs,
+            signingInstruction.fee,
+            signingInstruction.memo,
+            signerData,
+          );
+          return [pubkey, signatures[0], bb] as const;
+        }),
+      );
+
+      // From here on, no private keys are required anymore. Any anonymous entity
+      // can collect, assemble and broadcast.
+      {
+        const multisigPubkey = createMultisigThresholdPubkey(
+          [pubkey0, pubkey1, pubkey2, pubkey3, pubkey4],
+          2,
+        );
+        expect(pubkeyToAddress(multisigPubkey, "cosmos")).toEqual(multisigAccountAddress);
+
+        const address0 = pubkeyToAddress(pubkey0, "cosmos");
+        const address1 = pubkeyToAddress(pubkey1, "cosmos");
+        const address2 = pubkeyToAddress(pubkey2, "cosmos");
+        const address3 = pubkeyToAddress(pubkey3, "cosmos");
+        const address4 = pubkeyToAddress(pubkey4, "cosmos");
+
+        const broadcaster = await StargateClient.connect(simapp.tendermintUrl);
+        const signedTx = makeMultisignedTx(
+          multisigPubkey,
+          signingInstruction.sequence,
+          signingInstruction.fee,
+          bodyBytes,
+          new Map<string, Uint8Array>([
+            [address0, signature0],
+            [address1, signature1],
+            [address2, signature2],
+            [address3, signature3],
+            [address4, signature4],
+          ]),
+        );
+        // ensure signature is valid
+        const result = await broadcaster.broadcastTx(Uint8Array.from(TxRaw.encode(signedTx).finish()));
+        assertIsDeliverTxSuccess(result);
+      }
+    });
   });
-
-  const [account] = await wallet.getAccounts();
-  const address = account.address;
-  const offlineSigningClient = await SigningStargateClient.offline(wallet);
-
-  const pubkey = encodeSecp256k1Pubkey(account.pubkey);
-
-  const signerData = {
-    accountNumber: instruction.accountNumber,
-    sequence: instruction.sequence,
-    chainId: instruction.chainId,
-  };
-
-  const { bodyBytes: bb, signatures } = await offlineSigningClient.sign(
-    address,
-    instruction.msgs,
-    instruction.fee,
-    instruction.memo,
-    signerData,
-  );
-  return [pubkey, signatures[0], bb];
-}
-
-// https://github.com/cosmos/cosmjs/blob/c192fc9b95ef97e4afbf7f5b94f8e8194ae428a6/packages/stargate/src/multisignature.spec.ts#L175
-async function main() {
-  const rpcEndpoint = '';
-  const threshold = 2;
-  const prefix = 'iaa';
-  const denom = 'uiris';
-  const alice = '';
-  const bob = '';
-  const carol = '';
-  const mnemonics = [alice, bob, carol];
-  const client = await StargateClient.connect(rpcEndpoint);
-
-  const multisigAccountAddress = 'iaa18y4kun6wupgly9kja8awhnqpjhxt6hlj348923';
-  const receipt = 'iaa18y4kun6wupgly9kja8awhnqpjhxt6hlj348923';
-
-  const keys = await Promise.all(mnemonics.map((mnemonic) => getMnemonicPubKeyAndAddress(mnemonic, prefix)));
-
-  const secp256k1PubKeys = keys.map((item) => item.secp256k1PubKey);
-
-  var multisigPubkey = createMultisigThresholdPubkey(secp256k1PubKeys, threshold, true);
-  const multisigAddress = pubkeyToAddress(multisigPubkey, prefix);
-  console.log('multisigAddress : ', multisigAddress);
-
-  // account
-  const accountOnChain = await client.getAccount(multisigAddress);
-  assert(accountOnChain, 'Account does not exist on chain');
-  console.log('accountOnChain : ', accountOnChain);
-
-  // balance
-  const balance = await client.getBalance(multisigAddress, 'uiris');
-  console.log('balance', balance);
-
-  const msgSend = {
-    fromAddress: multisigAddress,
-    toAddress: receipt,
-    amount: coins(2000, denom),
-  };
-  const msg = {
-    typeUrl: '/cosmos.bank.v1beta1.MsgSend',
-    value: msgSend,
-  };
-
-  const gasLimit = 200000;
-  const fee = {
-    amount: coins(2000, denom),
-    gas: gasLimit.toString(),
-  };
-
-  const chainId = await client.getChainId();
-  const memo = 'multisig memo';
-
-  // On the composer's machine signing instructions are created.
-  const signingInstruction = {
-    accountNumber: accountOnChain.accountNumber,
-    sequence: accountOnChain.sequence,
-    chainId,
-    msgs: [msg],
-    fee,
-    memo,
-  };
-
-  const [
-    [pubkey0, signature0, bodyBytes], //
-    [pubkey1, signature1], //
-    [pubkey2, signature2] //
-  ] = await Promise.all(
-    [AARON, PHCC, PENG].map(async (mnemonic) => signInstruction(mnemonic, signingInstruction, rpcEndpoint)));
-  const address0 = pubkeyToAddress(pubkey0, prefix);
-  const address1 = pubkeyToAddress(pubkey1, prefix);
-  const address2 = pubkeyToAddress(pubkey2, prefix);
-
-  var multisigPubkey = createMultisigThresholdPubkey([pubkey0, pubkey1, pubkey2], threshold, true);
-  assert.strictEqual(multisigAccountAddress, pubkeyToAddress(multisigPubkey, prefix), 'should be equal');
-
-  const signedTx = makeMultisignedTx(
-    multisigPubkey,
-    signingInstruction.sequence,
-    signingInstruction.fee,
-    bodyBytes,
-    new Map([
-      [address0, signature0],
-      [address1, signature1],
-      // [address2, signature2],
-    ])
-  );
-
-  // const queryClient = client.forceGetQueryClient();
-  // const simulateResponse = await queryClient.tx.simulate(signingInstruction.msgs, signingInstruction.memo, multisigPubkey, signingInstruction.sequence);
-  // console.log("simulateResponse : ", simulateResponse);
-  // return;
-  // Error: Query failed with (6): rpc error: code = Unknown desc = invalid from address: empty address string is not allowed: invalid address [/go/pkg/mod/cosmossdk.io/errors@v1.0.0-beta.7/errors.go:153] With gas wanted: '0' and gas used: '6663' : unknown request
-  const tx = TxRaw.encode(signedTx).finish();
-  const result = await client.broadcastTx(tx);
-  assertIsDeliverTxSuccess(result);
-  const { transactionHash } = result;
-  console.log('tx : ', `https://www.mintscan.io/iris/txs/${transactionHash}`);
-}
-
-main().catch(console.error);
+});

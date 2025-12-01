@@ -1,44 +1,29 @@
 import { useState, useEffect, useCallback } from "react";
-import {
-  AlertCircle,
-  Wallet,
-  Send,
-  CheckCircle,
-  Users,
-  Copy,
-  Key,
-} from "lucide-react";
+import { AlertCircle, Send, CheckCircle, Users, Copy } from "lucide-react";
 import { fromBase64, toBase64 } from "@creatajs/encoding";
 import { makeMultisignedTx, SigningCreataClient } from "@creatajs/stargate";
 import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
-import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
+import { Secp256k1HdWallet } from "@creatajs/amino";
+import { stringToPath } from "@creatajs/crypto";
+import { generateMultisigAddress } from "../utils/generateMultisigAddress";
 
-const CHAIN_ID = "local-testnet",
-  REST = "/rest",
-  RPC = "https://testnet.zen.ry.srv.creatachain.com";
+const CHAIN_ID = "local-testnet";
+const REST = "/rest";
+const RPC = "https://testnet.zen.ry.srv.creatachain.com";
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
-const MNEMONICS = {
-  alice:
-    "must toilet green moral dilemma layer vacant home bomb ready leader say",
-  bravo:
-    "discover foster jump into swim neck ice guard critic surge online embrace",
-  // charlie:
-  //   "happy doll erode where invest clog health you critic rose member sun",
-};
+const MNEMONICS =
+  "burst clown inch secret adapt fan girl liquid hover immune squirrel sadness nurse impact mammal you fly food jaguar monkey scare family message hospital";
+const THRESHOLD = 2;
+const ACCOUNT_NAMES = ["account_1", "account_2", "account_3"];
 
-const aminoToProto = (msg) =>
-  msg.type === "creata-sdk/MsgSend"
-    ? {
-        typeUrl: "/creata.bank.v1beta1.MsgSend",
-        value: {
-          fromAddress: msg.value.from_address,
-          toAddress: msg.value.to_address,
-          amount: msg.value.amount,
-        },
-      }
-    : (() => {
-        throw new Error(`Unsupported: ${msg.type}`);
-      })();
+const aminoToProto = (msg) => ({
+  typeUrl: "/creata.bank.v1beta1.MsgSend",
+  value: {
+    fromAddress: msg.value.from_address,
+    toAddress: msg.value.to_address,
+    amount: msg.value.amount,
+  },
+});
 
 const pubkeySecp = (key) => ({ type: "augusteum/PubKeySecp256k1", value: key });
 const formatBal = (b) =>
@@ -48,18 +33,11 @@ const Btn = ({ onClick, disabled, color, children, icon: Icon }) => (
   <button
     onClick={onClick}
     disabled={disabled}
-    className={`w-full bg-${color}-600 text-white py-2 rounded-lg hover:bg-${color}-700 disabled:opacity-50 transition-colors flex items-center justify-center mb-4 gap-2`}
+    className={`w-full bg-${color}-600 text-white py-2 rounded-lg hover:bg-${color}-700 disabled:opacity-50 transition-colors flex items-center justify-center mb-2 gap-2`}
   >
     {Icon && <Icon className="w-5 h-5" />}
     {children}
   </button>
-);
-
-const Section = ({ title, color, children }) => (
-  <div className={`border-2 border-${color}-200 rounded-lg p-4`}>
-    <h3 className="font-semibold text-gray-800 mb-3">{title}</h3>
-    {children}
-  </div>
 );
 
 export default function App() {
@@ -67,7 +45,7 @@ export default function App() {
   const [balances, setBalances] = useState({});
   const [status, setStatus] = useState("Ready to initialize wallets");
   const [loading, setLoading] = useState(false);
-  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "" });
+  const [pubKeys, setPubKeys] = useState({ acc1: "", acc2: "", acc3: "" });
   const [multisigAddr, setMultisigAddr] = useState("");
   const [unsignedTx, setUnsignedTx] = useState(null);
   const [signedTxs, setSignedTxs] = useState([]);
@@ -84,35 +62,38 @@ export default function App() {
     }
   };
 
-  const initWallets = useCallback(async () => {
-    try {
-      setLoading(true);
-      setStatus("Initializing wallets...");
-      const instances = {};
-      for (const [name, mnemonic] of Object.entries(MNEMONICS)) {
-        const wallet = await Secp256k1HdWallet.fromMnemonic(mnemonic, {
-          prefix: "creata",
-        });
-        const [acc] = await wallet.getAccounts();
-        instances[name] = {
-          wallet,
-          address: acc.address,
-          pubKey: toBase64(acc.pubkey),
-        };
-        fetchBalance(acc.address);
-      }
-      setWallets(instances);
-      setStatus(`✓ ${Object.keys(instances).length} wallets initialized!`);
-    } catch (e) {
-      setStatus(`❌ Error: ${e.message}`);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    initWallets();
-  }, [initWallets]);
+    (async () => {
+      try {
+        setLoading(true);
+        setStatus("Initializing wallets from master mnemonic...");
+        const walletInstances = {};
+        for (let i = 0; i < ACCOUNT_NAMES.length; i++) {
+          const wallet = await Secp256k1HdWallet.fromMnemonic(MNEMONICS, {
+            prefix: "creata",
+            hdPaths: [stringToPath(`m/44'/118'/${i}'/0/0`)],
+          });
+          const [account] = await wallet.getAccounts();
+          walletInstances[ACCOUNT_NAMES[i]] = {
+            wallet,
+            address: account.address,
+            pubKey: toBase64(account.pubkey),
+          };
+          await fetchBalance(account.address);
+        }
+        setWallets(walletInstances);
+        setStatus(
+          `✓ ${
+            Object.keys(walletInstances).length
+          } accounts derived! Select ${THRESHOLD} for multisig.`
+        );
+      } catch (error) {
+        setStatus(`❌ Error initializing wallets: ${error.message}`);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   const selectWallet = (num, name) => {
     const w = wallets[name];
@@ -120,6 +101,11 @@ export default function App() {
     const key = `acc${num}`;
     if (pubKeys[key] === w.pubKey)
       return setStatus(`⚠️ Account ${num} already has this key`);
+    for (let i = 1; i <= THRESHOLD; i++) {
+      if (i !== num && pubKeys[`acc${i}`] === w.pubKey) {
+        return setStatus(`⚠️ "${name}" is already selected for Account ${i}`);
+      }
+    }
     setPubKeys((p) => ({
       ...p,
       [key]: w.pubKey,
@@ -130,22 +116,34 @@ export default function App() {
   };
 
   const createMultisig = useCallback(async () => {
-    if (pubKeys.acc1 === pubKeys.acc2)
-      return setStatus("❌ Select different wallets");
+    const selectedKeys = [pubKeys.acc1, pubKeys.acc2, pubKeys.acc3];
+    if (selectedKeys.some((k) => !k))
+      return setStatus("❌ Select all 3 accounts first");
+    if (new Set(selectedKeys).size !== 3)
+      return setStatus("❌ All accounts must be different");
+
     try {
       setLoading(true);
       const multisigPubkey = {
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
-          threshold: "2",
-          pubkeys: [pubkeySecp(pubKeys.acc1), pubkeySecp(pubKeys.acc2)],
+          threshold: String(THRESHOLD),
+          pubkeys: [
+            pubkeySecp(pubKeys.acc1),
+            pubkeySecp(pubKeys.acc2),
+            pubkeySecp(pubKeys.acc3),
+          ],
         },
       };
-      const addr = pubkeyToAddress(multisigPubkey, "creata");
+      const address = await generateMultisigAddress(
+        [pubKeys.acc1, pubKeys.acc2, pubKeys.acc3],
+        THRESHOLD,
+        "creata"
+      );
       setPubKeys((p) => ({ ...p, multisigPubkey }));
-      setMultisigAddr(addr);
-      setStatus(`✓ Multisig: ${addr}`);
-      setTimeout(() => fetchBalance(addr), 1000);
+      setMultisigAddr(address);
+      setStatus(`✓ Multisig (${THRESHOLD}-of-3): ${address}`);
+      setTimeout(() => fetchBalance(address), 1000);
     } catch (e) {
       setStatus(`❌ ${e.message}`);
     } finally {
@@ -191,8 +189,8 @@ export default function App() {
   const signTx = useCallback(
     async (num) => {
       if (!unsignedTx) return setStatus("❌ Generate transaction first");
-      const wName = pubKeys[`acc${num}_wallet`],
-        wInfo = wallets[wName];
+      const wName = pubKeys[`acc${num}_wallet`];
+      const wInfo = wallets[wName];
       if (!wInfo) return setStatus(`❌ Wallet not found`);
       if (signedTxs.find((s) => s.signer === wInfo.address))
         return setStatus(`⚠️ Already signed!`);
@@ -220,7 +218,9 @@ export default function App() {
             signedDoc: unsignedTx,
           },
         ]);
-        setStatus(`✓ Signed by ${wName} (${signedTxs.length + 1}/2)`);
+        setStatus(
+          `✓ Signed by ${wName} (${signedTxs.length + 1}/${THRESHOLD})`
+        );
       } catch (e) {
         setStatus(`❌ ${e.message}`);
       } finally {
@@ -231,7 +231,8 @@ export default function App() {
   );
 
   const broadcastTx = useCallback(async () => {
-    if (signedTxs.length < 2) return setStatus("❌ Need 2 signatures");
+    if (signedTxs.length < THRESHOLD)
+      return setStatus(`❌ Need ${THRESHOLD} signatures`);
     try {
       setLoading(true);
       const client = await SigningCreataClient.connect(RPC);
@@ -267,7 +268,6 @@ export default function App() {
     }
   }, [signedTxs, multisigAddr, pubKeys, recipient]);
 
-  const copy = (t) => navigator.clipboard.writeText(t);
   const hasSigned = (num) =>
     signedTxs.some(
       (s) => s.signer === wallets[pubKeys[`acc${num}_wallet`]]?.address
@@ -280,10 +280,9 @@ export default function App() {
           <div className="flex items-center gap-3 mb-6">
             <Users className="w-8 h-8 text-indigo-600" />
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
-              CreataChain Multisig (2-of-2)
+              CreataChain Multisig ({THRESHOLD}-of-3)
             </h1>
           </div>
-
           <div
             className={`mb-6 p-4 rounded-lg border ${
               status.txHash
@@ -301,7 +300,15 @@ export default function App() {
                 <div className="text-sm text-green-800">
                   <p className="font-semibold">✅ Success!</p>
                   <p className="mt-1 font-mono break-all">
-                    TxHash: {status.txHash}
+                    TxHash:{" "}
+                    <a
+                      href={`https://explorer.testnet.creatachain.com/txs/${status.txHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline text-blue-600 hover:text-blue-800"
+                    >
+                      {status.txHash}
+                    </a>
                   </p>
                   <p>Height: {status.height}</p>
                 </div>
@@ -315,14 +322,12 @@ export default function App() {
 
           {!Object.keys(wallets).length ? (
             <div className="text-center py-8">
-              <Wallet className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-600">Initializing...</p>
             </div>
           ) : (
             <div className="space-y-6">
               <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                  <Key className="w-5 h-5" />
+                <h3 className="font-semibold text-gray-700 mb-3">
                   Available Accounts
                 </h3>
                 <div className="space-y-2">
@@ -333,7 +338,9 @@ export default function App() {
                           {name}
                         </span>
                         <button
-                          onClick={() => copy(info.address)}
+                          onClick={() =>
+                            navigator.clipboard.writeText(info.address)
+                          }
                           className="p-1 hover:bg-gray-100 rounded"
                         >
                           <Copy className="w-4 h-4 text-gray-600" />
@@ -358,11 +365,11 @@ export default function App() {
                 </div>
               </div>
 
-              <Section
-                title="Step 1: Select Accounts for Multisig"
-                color="purple"
-              >
-                {[1, 2].map((num) => (
+              <div className="border-2 border-purple-200 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-800 mb-3">
+                  Step 1: Select 3 Accounts (Threshold: {THRESHOLD})
+                </h3>
+                {[1, 2, 3].map((num) => (
                   <div key={num} className="bg-gray-50 p-3 rounded mb-2">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Account {num}
@@ -390,17 +397,24 @@ export default function App() {
                     )}
                   </div>
                 ))}
-              </Section>
+              </div>
 
-              <Section title="Step 2: Create Multisig Account" color="blue">
+              <div className="border-2 border-blue-200 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-800 mb-3">
+                  Step 2: Create Multisig Account
+                </h3>
                 <Btn
                   onClick={createMultisig}
                   disabled={
-                    loading || !pubKeys.acc1 || !pubKeys.acc2 || multisigAddr
+                    loading ||
+                    !(pubKeys.acc1 && pubKeys.acc2 && pubKeys.acc3) ||
+                    multisigAddr
                   }
                   color="blue"
                 >
-                  {multisigAddr ? "✓ Created" : "Create Multisig (2-of-2)"}
+                  {multisigAddr
+                    ? "✓ Created"
+                    : `Create Multisig (${THRESHOLD}-of-3)`}
                 </Btn>
                 {multisigAddr && (
                   <div className="mt-3 p-3 bg-green-50 rounded">
@@ -409,7 +423,9 @@ export default function App() {
                         {multisigAddr}
                       </p>
                       <button
-                        onClick={() => copy(multisigAddr)}
+                        onClick={() =>
+                          navigator.clipboard.writeText(multisigAddr)
+                        }
                         className="p-2 hover:bg-green-100 rounded"
                       >
                         <Copy className="w-4 h-4 text-green-700" />
@@ -428,10 +444,13 @@ export default function App() {
                     </p>
                   </div>
                 )}
-              </Section>
+              </div>
 
               {multisigAddr && (
-                <Section title="Step 3: Generate Transaction" color="indigo">
+                <div className="border-2 border-indigo-200 rounded-lg p-4">
+                  <h3 className="font-semibold text-gray-800 mb-3">
+                    Step 3: Generate Transaction
+                  </h3>
                   <input
                     value={recipient}
                     onChange={(e) => setRecipient(e.target.value)}
@@ -452,12 +471,15 @@ export default function App() {
                   >
                     {unsignedTx ? "✓ Generated" : "Generate Transaction"}
                   </Btn>
-                </Section>
+                </div>
               )}
 
               {unsignedTx && (
-                <Section title="Step 4: Sign Transaction" color="orange">
-                  {[1, 2].map((num) => (
+                <div className="border-2 border-orange-200 rounded-lg p-4">
+                  <h3 className="font-semibold text-gray-800 mb-3">
+                    Step 4: Sign Transaction
+                  </h3>
+                  {[1, 2, 3].map((num) => (
                     <Btn
                       key={num}
                       onClick={() => signTx(num)}
@@ -472,7 +494,7 @@ export default function App() {
                   {signedTxs.length > 0 && (
                     <div className="mt-3">
                       <p className="text-sm font-medium">
-                        Signatures: {signedTxs.length}/2
+                        Signatures: {signedTxs.length}/{THRESHOLD}
                       </p>
                       {signedTxs.map((s, i) => (
                         <p
@@ -485,11 +507,14 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                </Section>
+                </div>
               )}
 
-              {signedTxs.length >= 2 && (
-                <Section title="Step 5: Broadcast" color="green">
+              {signedTxs.length >= THRESHOLD && (
+                <div className="border-2 border-green-200 rounded-lg p-4">
+                  <h3 className="font-semibold text-gray-800 mb-3">
+                    Step 5: Broadcast
+                  </h3>
                   <Btn
                     onClick={broadcastTx}
                     disabled={loading}
@@ -498,7 +523,7 @@ export default function App() {
                   >
                     {loading ? "Broadcasting..." : "Broadcast"}
                   </Btn>
-                </Section>
+                </div>
               )}
             </div>
           )}
