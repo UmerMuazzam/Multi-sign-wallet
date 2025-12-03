@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   AlertCircle,
   Wallet,
@@ -9,14 +9,14 @@ import {
 } from "lucide-react";
 
 import { pubkeyToAddress } from "@cosmjs/amino";
-import { StargateClient } from "@cosmjs/stargate";
+import { makeMultisignedTx, StargateClient } from "@cosmjs/stargate";
 import { fromBase64, toBase64 } from "@cosmjs/encoding";
-import { encodePubkey } from "@cosmjs/proto-signing";
-
-import { SignMode } from "cosmjs-types/cosmos/tx/signing/v1beta1/signing";
-import { MultiSignature } from "cosmjs-types/cosmos/crypto/multisig/v1beta1/multisig";
+import { Registry } from "@cosmjs/proto-signing";
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
-import { TxRaw, TxBody, AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx";
+import { TxBody } from "cosmjs-types/cosmos/tx/v1beta1/tx";
+
+import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
+import { Any } from "cosmjs-types/google/protobuf/any";
 
 const TESTNET_CHAIN_ID = "provider";
 const TESTNET_RPC = "https://rpc.provider-sentry-01.ics-testnet.polypore.xyz";
@@ -198,29 +198,6 @@ function App() {
         return;
       }
 
-      // signDoc SIGN DOC REQUIRED FOR Direct signing
-      // const signDoc = {
-      //   chainId: TESTNET_CHAIN_ID,
-      //   accountNumber: Number(account.accountNumber),
-      //   sequence: Number(account.sequence),
-      //   fee: {
-      //     amount: [{ denom: "uatom", amount: "5000" }],
-      //     gas: "200000",
-      //   },
-      //   msgs: [
-      //     {
-      //       typeUrl: "/cosmos.bank.v1beta1.MsgSend",
-      //       value: {
-      //         fromAddress: multisigAddr,
-      //         toAddress: recipient,
-      //         amount: [{ denom: "uatom", amount: amount }],
-      //       },
-      //     },
-      //   ],
-      //   memo: "Multisig transaction",
-      // };
-
-      // aminoSignDoc SIGN DOC REQUIRED FOR KEPLR
       const aminoSignDoc = {
         chain_id: TESTNET_CHAIN_ID,
         account_number: String(account.accountNumber),
@@ -283,11 +260,37 @@ function App() {
 
       console.log("signResponse", signResponse);
 
+      // Create registry and encode message properly
+      const registry = new Registry();
+      registry.register("/cosmos.bank.v1beta1.MsgSend", MsgSend);
+
+      const msgSend = MsgSend.fromPartial({
+        fromAddress: multisigAddr,
+        toAddress: recipient,
+        amount: [{ denom: "uatom", amount: amount }],
+      });
+
+      // Encode the message to Any type
+      const msgSendBytes = MsgSend.encode(msgSend).finish();
+      const msgAny = Any.fromPartial({
+        typeUrl: "/cosmos.bank.v1beta1.MsgSend",
+        value: msgSendBytes,
+      });
+
+      // Create TxBody and encode to bodyBytes
+      const txBody = TxBody.fromPartial({
+        messages: [msgAny],
+        memo: "Multisig transaction",
+      });
+
+      const bodyBytes = TxBody.encode(txBody).finish();
+
       const signature = {
         signer: key.bech32Address,
         pubKey: toBase64(key.pubKey),
         signature: signResponse.signature.signature,
         signedDoc: signResponse.signed,
+        bodyBytes: bodyBytes, // Add bodyBytes here
       };
 
       const newSigs = [...signedTxs, signature];
@@ -304,138 +307,67 @@ function App() {
     }
   };
 
-  const broadcastTx = async () => {
+  const broadcastTx = useCallback(async () => {
+    if (signedTxs.length < 2) {
+      setStatus("❌ Need 2 signatures");
+      return;
+    }
+
     try {
       setLoading(true);
       setStatus("Broadcasting transaction...");
 
-      if (signedTxs.length < 2) {
-        throw new Error("Need at least 2 signatures for this multisig");
-      }
-
       const client = await StargateClient.connect(TESTNET_RPC);
-
       const accountOnChain = await client.getAccount(multisigAddr);
 
-      if (!accountOnChain) {
+      if (!accountOnChain)
         throw new Error("Multisig account not found on chain");
-      }
 
       const firstDoc = signedTxs[0].signedDoc;
+      const signedSequence = parseInt(firstDoc.sequence);
 
-      // Create TxBody
-      const msgSendEncoded = MsgSend.encode({
-        fromAddress: multisigAddr,
-        toAddress: recipient,
-        amount: [{ denom: "uatom", amount: amount }],
-      }).finish();
-
-      const txBody = TxBody.fromPartial({
-        messages: [
-          {
-            typeUrl: "/cosmos.bank.v1beta1.MsgSend",
-            value: msgSendEncoded,
-          },
-        ],
-        memo: firstDoc.memo || "",
-      });
-
-      const txBodyBytes = TxBody.encode(txBody).finish();
-
-      // Create AuthInfo
-      const multisigPubkey = encodePubkey(pubKeys.multisigPubkey);
-      const bitArray = new Uint8Array(1);
-      bitArray[0] = 0b11000000;
-
-      const authInfo = AuthInfo.fromPartial({
-        signerInfos: [
-          {
-            publicKey: multisigPubkey,
-            modeInfo: {
-              multi: {
-                bitarray: {
-                  extraBitsStored: 2,
-                  elems: bitArray,
-                },
-                modeInfos: [
-                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
-                  { single: { mode: SignMode.SIGN_MODE_LEGACY_AMINO_JSON } },
-                ],
-              },
-            },
-            sequence: accountOnChain.sequence,
-          },
-        ],
-        fee: {
-          amount: firstDoc.fee.amount.map((coin) => ({
-            denom: coin.denom,
-            amount: String(coin.amount),
-          })),
-          gasLimit: firstDoc.fee.gas,
-        },
-      });
-
-      const authInfoBytes = AuthInfo.encode(authInfo).finish();
-
-      // Collect ordered signatures
-      const multisigPubkeys = pubKeys.multisigPubkey.value.pubkeys;
-      const orderedSignatures = multisigPubkeys.map((pubkeyInMultisig, i) => {
-        const matchingSig = signedTxs.find(
-          (s) => s.pubKey === pubkeyInMultisig.value
-        );
-
-        console.log("matchingSig", matchingSig);
-
-       
-
-        if (!matchingSig) {
-          throw new Error(`Missing signature for pubkey at index ${i}`);
-        }
-        return fromBase64(matchingSig.signature);
-      });
-
-      // Create MultiSignature
-      const multiSignature = MultiSignature.fromPartial({
-        signatures: orderedSignatures,
-      });
-
-      const multisigSignatureBytes =
-        MultiSignature.encode(multiSignature).finish();
-
-      // Create and broadcast TxRaw
-      const txRaw = TxRaw.fromPartial({
-        bodyBytes: txBodyBytes,
-        authInfoBytes: authInfoBytes,
-        signatures: [multisigSignatureBytes],
-      });
-
-      const txBytes = TxRaw.encode(txRaw).finish(); 
-      const txResult = await client.broadcastTx(txBytes);
-
-      if (txResult.code === 0) {
-        setStatus({
-          success: true,
-          txHash: txResult.transactionHash,
-          height: txResult.height,
-        });
-
-        setSignedTxs([]);
-        setUnsignedTxData(null);
-
-        setTimeout(() => {
-          fetchBalance(multisigAddr);
-          fetchBalance(recipient);
-        }, 3000);
-      } else {
-        throw new Error(`Transaction failed: ${txResult.rawLog}`);
+      const bodyBytes = signedTxs[0].bodyBytes;
+      if (!bodyBytes) {
+        throw new Error("Missing bodyBytes from signed transaction.");
       }
-    } catch (error) {
-      console.error("Broadcast error:", error);
-      setStatus(`❌ Broadcast error: ${error.message}`);
+
+      const signatureMap = new Map();
+      signedTxs.forEach((tx) => {
+        signatureMap.set(tx.signer, fromBase64(tx.signature));
+      });
+
+      const signedMultisigTx = makeMultisignedTx(
+        pubKeys.multisigPubkey,
+        signedSequence,
+        firstDoc.fee,
+        bodyBytes,
+        signatureMap
+      );
+
+      const txBytes = TxRaw.encode(signedMultisigTx).finish();
+      const result = await client.broadcastTx(txBytes);
+      console.log("result", result);
+
+      setStatus({
+        success: true,
+        txHash: result.transactionHash,
+        height: result.height,
+      });
+
+      setSignedTxs([]);
+      setUnsignedTxData(null);
+
+      setTimeout(() => {
+        fetchBalance(multisigAddr);
+        fetchBalance(recipient);
+      }, 3000);
+    } catch (err) {
+      console.error("Broadcast error:", err);
+      setStatus(`❌ Broadcast error: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [signedTxs, multisigAddr, pubKeys, fetchBalance, recipient]);
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);

@@ -12,11 +12,13 @@ import { fromBase64, toBase64 } from "@creatajs/encoding";
 import { stringToPath } from "@creatajs/crypto";
 import { makeMultisignedTx, SigningCreataClient } from "@creatajs/stargate";
 import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
-import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
+import {  Secp256k1HdWallet } from "@creatajs/amino";
+import { generateMultisigAddress } from "../utils/generateMultisigAddress";
 
 const TESTNET_CHAIN_ID = "local-testnet";
 const TESTNET_REST = "/rest"; // Changed to use proxy
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
+const THRESHOLD = 2;
 
 const MASTER_MNEMONIC =
   "must toilet green moral dilemma layer vacant home bomb ready leader say";
@@ -175,12 +177,16 @@ function App() {
       const multisigPubkey = {
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
-          threshold: "2",
+          threshold: THRESHOLD.toString(),
           pubkeys: [pubkey1, pubkey2],
         },
       };
 
-      const address = pubkeyToAddress(multisigPubkey, "creata");
+      const address = await generateMultisigAddress(
+        [pubkey1.value, pubkey2.value],
+        THRESHOLD,
+        "creata"
+      );
 
       setPubKeys((prev) => ({
         ...prev,
@@ -366,12 +372,6 @@ function App() {
         signatureMap.set(tx.signer, fromBase64(tx.signature));
       });
 
-      console.log("pubKeys.multisigPubkey", pubKeys.multisigPubkey);
-      console.log("sequence", sequence);
-      console.log("firstDoc.fee", firstDoc.fee);
-      console.log("bodyBytes", bodyBytes);
-      console.log("signatureMap", signatureMap);
-
       const signedMultisigTx = makeMultisignedTx(
         pubKeys.multisigPubkey,
         sequence,
@@ -430,10 +430,19 @@ function App() {
                 <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <div className="text-sm text-green-800">
                   <p className="font-semibold">✅ Transaction successful!</p>
+
                   <p className="mt-1">
                     TxHash:{" "}
-                    <span className="font-mono break-all">{status.txHash}</span>
+                    <a
+                      href={`https://explorer.testnet.creatachain.com/txs/${status.txHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono break-all underline text-blue-600 hover:text-blue-800"
+                    >
+                      {status.txHash}
+                    </a>
                   </p>
+
                   <p>Height: {status.height}</p>
                 </div>
               </div>

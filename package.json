@@ -19,7 +19,7 @@
     "@cosmjs/tendermint-rpc": "^0.28.4",
     "@cosmostation/cosmosjs": "^0.11.2",
     "@creatachain/cat3": "^1.0.0",
-    "@creatajs/amino": "^1.0.0",
+    "@creatajs/amino": "^1.0.1",
     "@creatajs/crypto": "^1.0.0",
     "@creatajs/encoding": "^1.0.0",
     "@creatajs/proto-signing": "^1.0.0",
