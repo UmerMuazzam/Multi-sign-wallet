@@ -34,6 +34,7 @@
     "cosmjs-types": "^0.10.1",
     "creatajs-types": "^1.0.0",
     "crypto": "^1.0.1",
+    "crypto-js": "^4.2.0",
     "io-creata-js": "^1.0.1",
     "long": "^5.3.2",
     "lucide-react": "^0.548.0",
