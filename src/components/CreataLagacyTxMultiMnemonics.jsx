@@ -450,7 +450,7 @@ export default function App() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-4 right-4 z-50 p-4 rounded-xl shadow-2xl backdrop-blur-xl border-2 min-w-[300px] animate-toast-in ${
+          className={`fixed top-20 right-4 z-50 p-4 rounded-xl shadow-2xl backdrop-blur-xl border-2 min-w-[300px] animate-toast-in ${
             toast.type === "success"
               ? "bg-green-500/20 border-green-400/50"
               : toast.type === "error"
