@@ -15,7 +15,7 @@ import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
 import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
 
 const TESTNET_CHAIN_ID = "local-testnet";
-const TESTNET_REST = "/rest"; // Changed to use proxy
+const TESTNET_REST = "https://node.testnet.creatachain.com"; // Changed to use proxy
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
 const THRESHOLD = 2;
 

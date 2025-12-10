@@ -24,7 +24,7 @@ import { pubkeyToAddress } from "@creatajs/amino";
 import CryptoJS from "crypto-js";
 
 const CHAIN_ID = "local-testnet";
-const REST = "/rest";
+const REST = "https://node.testnet.creatachain.com";
 const RPC = "https://testnet.zen.ry.srv.creatachain.com";
 const EXPLORER_URL = "https://explorer.testnet.creatachain.com/txs";
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
