@@ -1,6 +1,13 @@
 import { useState } from "react";
-import { AlertCircle, CheckCircle, FileText, Key, Download } from "lucide-react";
-import {  Secp256k1HdWallet } from "@creatajs/amino";
+import {
+  AlertCircle,
+  CheckCircle,
+  FileText,
+  Key,
+  Download,
+  Upload,
+} from "lucide-react";
+import { Secp256k1HdWallet } from "@creatajs/amino";
 import { SigningCreataClient } from "@creatajs/stargate";
 import { toBase64 } from "@creatajs/encoding";
 import { stringToPath } from "@creatajs/crypto";
@@ -33,7 +40,9 @@ export default function SignTheTxDoc() {
   const [walletAddress, setWalletAddress] = useState("");
   const [signature, setSignature] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState("Enter your mnemonic and unsigned transaction");
+  const [status, setStatus] = useState(
+    "Enter your mnemonic and unsigned transaction"
+  );
   const [toast, setToast] = useState(null);
 
   const showToast = (type, message, duration = 4000) => {
@@ -51,14 +60,17 @@ export default function SignTheTxDoc() {
     try {
       setLoading(true);
       setStatus("Loading wallet from mnemonic...");
-      
+
       const pathString = `m/44'/118'/0'/0/0`;
       const hdPath = stringToPath(pathString);
-      const walletInstance = await Secp256k1HdWallet.fromMnemonic(mnemonic.trim(), {
-        prefix: "creata",
-        hdPaths: [hdPath],
-      });
-      
+      const walletInstance = await Secp256k1HdWallet.fromMnemonic(
+        mnemonic.trim(),
+        {
+          prefix: "creata",
+          hdPaths: [hdPath],
+        }
+      );
+
       const [account] = await walletInstance.getAccounts();
       setWallet(walletInstance);
       setWalletAddress(account.address);
@@ -72,6 +84,42 @@ export default function SignTheTxDoc() {
     }
   };
 
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      setUnsignedTxJson(text);
+      showToast("success", "File uploaded successfully!");
+
+      // Auto-parse after upload
+      try {
+        const tx = JSON.parse(text);
+        if (
+          !tx.chain_id ||
+          !tx.account_number ||
+          !tx.sequence ||
+          !tx.fee ||
+          !tx.msgs
+        ) {
+          throw new Error(
+            "Invalid transaction format. Missing required fields."
+          );
+        }
+        setParsedTx(tx);
+        setStatus("✓ Transaction file uploaded and parsed successfully!");
+        showToast("success", "Transaction validated and ready to sign");
+      } catch (parseError) {
+        setStatus(`❌ Error parsing uploaded file: ${parseError.message}`);
+        showToast("error", `Invalid JSON file: ${parseError.message}`);
+        setParsedTx(null);
+      }
+    } catch (error) {
+      showToast("error", `Failed to read file: ${error.message}`);
+    }
+  };
+
   const parseTransaction = () => {
     if (!unsignedTxJson.trim()) {
       setStatus("❌ Please paste the unsigned transaction JSON");
@@ -81,9 +129,15 @@ export default function SignTheTxDoc() {
 
     try {
       const tx = JSON.parse(unsignedTxJson);
-      
+
       // Validate required fields
-      if (!tx.chain_id || !tx.account_number || !tx.sequence || !tx.fee || !tx.msgs) {
+      if (
+        !tx.chain_id ||
+        !tx.account_number ||
+        !tx.sequence ||
+        !tx.fee ||
+        !tx.msgs
+      ) {
         throw new Error("Invalid transaction format. Missing required fields.");
       }
 
@@ -124,7 +178,7 @@ export default function SignTheTxDoc() {
       showToast("info", "Signing in progress...");
 
       const client = await SigningCreataClient.offline(wallet);
-      
+
       const { bodyBytes, signatures } = await client.sign(
         walletAddress,
         parsedTx.msgs.map(aminoToProto),
@@ -147,7 +201,10 @@ export default function SignTheTxDoc() {
 
       setSignature(signatureData);
       setStatus(`✓ Transaction signed successfully by ${walletAddress}`);
-      showToast("success", "🎉 Transaction signed! You can now download or copy the signature.");
+      showToast(
+        "success",
+        "🎉 Transaction signed! You can now download or copy the signature."
+      );
     } catch (error) {
       setStatus(`❌ Error signing transaction: ${error.message}`);
       showToast("error", `Signing failed: ${error.message}`);
@@ -172,7 +229,35 @@ export default function SignTheTxDoc() {
 
   const copySignature = () => {
     if (!signature) return;
-    navigator.clipboard.writeText(JSON.stringify(signature, null, 2));
+
+    const copyToClipboard = async (text) => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.select();
+
+        try {
+          document.execCommand("copy");
+          textArea.remove();
+          return true;
+        } catch (err) {
+          textArea.remove();
+          return false;
+        }
+      } catch (err) {
+        return false;
+      }
+    };
+
+    copyToClipboard(JSON.stringify(signature, null, 2));
     showToast("success", "Signature copied to clipboard!");
   };
 
@@ -250,7 +335,8 @@ export default function SignTheTxDoc() {
                 Step 1: Load Your Wallet
               </h3>
               <p className="text-sm text-gray-300 mb-3">
-                Enter your mnemonic phrase (12 or 24 words) to load your wallet for signing.
+                Enter your mnemonic phrase (12 or 24 words) to load your wallet
+                for signing.
               </p>
               <textarea
                 value={mnemonic}
@@ -273,11 +359,40 @@ export default function SignTheTxDoc() {
             <div className="bg-white/5 backdrop-blur-sm p-4 rounded-xl border border-white/10 hover:border-white/20 transition-all duration-300">
               <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-purple-400" />
-                Step 2: Paste Unsigned Transaction
+                Step 2: Upload or Paste Unsigned Transaction
               </h3>
               <p className="text-sm text-gray-300 mb-3">
-                Paste the unsigned transaction JSON that was generated by the multisig creator.
+                Upload a JSON file or paste the unsigned transaction JSON that
+                was generated by the multisig creator.
               </p>
+
+              {/* File Upload Section */}
+              <div className="mb-3">
+                <label className="block w-full">
+                  <div className="flex items-center justify-center w-full px-4 py-3 border-2 border-dashed border-white/30 rounded-lg hover:border-purple-400/50 hover:bg-white/5 transition-all duration-300 cursor-pointer">
+                    <Upload className="w-5 h-5 text-purple-400 mr-2" />
+                    <span className="text-sm text-gray-300">
+                      Click to upload JSON file
+                    </span>
+                  </div>
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="relative mb-3">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/20"></div>
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="px-2 bg-white/5 text-gray-400">OR</span>
+                </div>
+              </div>
+
               <textarea
                 value={unsignedTxJson}
                 onChange={(e) => setUnsignedTxJson(e.target.value)}
@@ -296,13 +411,21 @@ export default function SignTheTxDoc() {
 
               {parsedTx && (
                 <div className="mt-3 p-3 bg-green-500/20 rounded-lg border border-green-400/30">
-                  <p className="text-sm text-green-300 font-semibold mb-2">Transaction Details:</p>
+                  <p className="text-sm text-green-300 font-semibold mb-2">
+                    Transaction Details:
+                  </p>
                   <div className="space-y-1 text-xs text-green-200">
                     <p>Chain ID: {parsedTx.chain_id}</p>
                     <p>From: {parsedTx.msgs[0]?.value?.from_address}</p>
                     <p>To: {parsedTx.msgs[0]?.value?.to_address}</p>
-                    <p>Amount: {parsedTx.msgs[0]?.value?.amount?.[0]?.amount} {parsedTx.msgs[0]?.value?.amount?.[0]?.denom}</p>
-                    <p>Fee: {parsedTx.fee?.amount?.[0]?.amount} {parsedTx.fee?.amount?.[0]?.denom}</p>
+                    <p>
+                      Amount: {parsedTx.msgs[0]?.value?.amount?.[0]?.amount}{" "}
+                      {parsedTx.msgs[0]?.value?.amount?.[0]?.denom}
+                    </p>
+                    <p>
+                      Fee: {parsedTx.fee?.amount?.[0]?.amount}{" "}
+                      {parsedTx.fee?.amount?.[0]?.denom}
+                    </p>
                   </div>
                 </div>
               )}
@@ -316,7 +439,8 @@ export default function SignTheTxDoc() {
                   Step 3: Sign Transaction
                 </h3>
                 <p className="text-sm text-gray-300 mb-3">
-                  Click the button below to sign the transaction with your wallet.
+                  Click the button below to sign the transaction with your
+                  wallet.
                 </p>
                 <Btn
                   onClick={signTransaction}
@@ -337,11 +461,14 @@ export default function SignTheTxDoc() {
                   Step 4: Export Signature
                 </h3>
                 <p className="text-sm text-gray-300 mb-3">
-                  Your signature is ready! Download it or copy to clipboard and send it to the transaction coordinator.
+                  Your signature is ready! Download it or copy to clipboard and
+                  send it to the transaction coordinator.
                 </p>
-                
+
                 <div className="mb-3 p-3 bg-black/30 rounded-lg border border-white/10">
-                  <p className="text-xs text-gray-400 mb-2">Signature Preview:</p>
+                  <p className="text-xs text-gray-400 mb-2">
+                    Signature Preview:
+                  </p>
                   <pre className="text-xs text-gray-300 overflow-x-auto">
                     {signature.signature}
                   </pre>

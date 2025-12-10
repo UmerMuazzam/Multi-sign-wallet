@@ -12,8 +12,7 @@ import { fromBase64, toBase64 } from "@creatajs/encoding";
 import { stringToPath } from "@creatajs/crypto";
 import { makeMultisignedTx, SigningCreataClient } from "@creatajs/stargate";
 import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
-import {  Secp256k1HdWallet } from "@creatajs/amino";
-import { generateMultisigAddress } from "../utils/generateMultisigAddress";
+import { pubkeyToAddress, Secp256k1HdWallet } from "@creatajs/amino";
 
 const TESTNET_CHAIN_ID = "local-testnet";
 const TESTNET_REST = "/rest"; // Changed to use proxy
@@ -177,16 +176,12 @@ function App() {
       const multisigPubkey = {
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
-          threshold: THRESHOLD.toString(),
+          threshold: String(THRESHOLD),
           pubkeys: [pubkey1, pubkey2],
         },
       };
 
-      const address = await generateMultisigAddress(
-        [pubkey1.value, pubkey2.value],
-        THRESHOLD,
-        "creata"
-      );
+      const address = pubkeyToAddress(multisigPubkey, "creata");
 
       setPubKeys((prev) => ({
         ...prev,
