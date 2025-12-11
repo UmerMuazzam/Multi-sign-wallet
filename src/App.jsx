@@ -28,9 +28,9 @@ function Navigation() {
 
   const navItems = [
     { path: "/", label: "Keplr MultiSig", icon: Users },
-    { path: "/local-sign", label: "Cosmos Localy Sign", icon: FileSignature },
-    { path: "/creata-multisig", label: "Creata MultiSig", icon: Wallet },
-    { path: "/creatamultiple-account", label: "Creata Legacy Multisign", icon: Key },
+    { path: "/local-sign", label: "Cosmos Localy MultiSig", icon: FileSignature },
+    { path: "/creata-multisig", label: "Creata Localy MultiSig", icon: Wallet },
+    { path: "/creatamultiple-account", label: "Creata Distributed Multisig", icon: Key },
     { path: "/sign-tx-doc", label: "Sign Tx Doc", icon: FileText },
   ];
 

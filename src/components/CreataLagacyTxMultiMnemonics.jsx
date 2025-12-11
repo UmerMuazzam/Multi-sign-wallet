@@ -7,7 +7,6 @@ import {
   Copy,
   Upload,
   X,
-  Download,
   Plus,
   Minus,
   Settings,
