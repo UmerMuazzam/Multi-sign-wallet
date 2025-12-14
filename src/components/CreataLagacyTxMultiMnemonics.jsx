@@ -156,7 +156,7 @@ export default function App() {
         data.result;
 
       if (!accountInfo?.pub_key?.key) {
-        throw new Error("No transaction history found (Pubkey not revealed)");
+        throw new Error("No transaction history found, do atleast one tx (Pubkey not revealed)");
       }
 
       const pubKeyBase64 = accountInfo.pub_key.key;
@@ -312,45 +312,66 @@ export default function App() {
     }
   };
 
+ 
   const handleSignatureUpload = async (event) => {
-    const files = Array.from(event.target.files);
-    if (!files.length) return;
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
 
-    try {
-      setLoading(true);
-      const newSignatures = [];
+  try {
+    setLoading(true);
+    const newSignatures = [];
 
-      for (const file of files) {
-        const text = await file.text();
-        const sigData = JSON.parse(text);
+    for (const file of files) {
+      const text = await file.text();
+      const sigData = JSON.parse(text);
 
-        if (!sigData.signer || !sigData.signature || !sigData.bodyBytes)
-          continue;
-        if (signedTxs.find((s) => s.signer === sigData.signer)) continue;
+      if (!sigData.signer || !sigData.signature || !sigData.bodyBytes)
+        continue;
 
-        newSignatures.push({
-          signer: sigData.signer,
-          signature: sigData.signature,
-          bodyBytes: sigData.bodyBytes,
-          pubKey: sigData.pub_key_base64,
-        });
+      // 1️⃣ Check if signer already exists
+      if (signedTxs.find((s) => s.signer === sigData.signer)) {
+        setToast({ type: "error", message: "Signer already uploaded" });
+        continue;
       }
 
-      setSignedTxs((prev) => [...prev, ...newSignatures]);
-
-      const currentCount = signedTxs.length + newSignatures.length;
-      setStatus(`✓ Signatures: ${currentCount}/${threshold}`);
-
-      if (currentCount >= threshold) {
-        setToast({ type: "success", message: "🎉 Ready to broadcast!" });
+      // 2️⃣ Check if signature already exists
+      if (signedTxs.find((s) => s.signature === sigData.signature)) {
+        setToast({ type: "error", message: "This signature already uploaded" });
+        continue;
       }
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
-    } finally {
-      setLoading(false);
-      event.target.value = "";
+
+      // 3️⃣ Also avoid duplicates inside the same upload batch
+      if (newSignatures.find((s) => s.signature === sigData.signature)) {
+        setToast({ type: "error", message: "Duplicate signature in upload batch" });
+        continue;
+      }
+
+      newSignatures.push({
+        signer: sigData.signer,
+        signature: sigData.signature,
+        bodyBytes: sigData.bodyBytes,
+        pubKey: sigData.pub_key_base64,
+      });
     }
-  };
+
+    if (newSignatures.length === 0) return;
+
+    setSignedTxs((prev) => [...prev, ...newSignatures]);
+
+    const currentCount = signedTxs.length + newSignatures.length;
+    setStatus(`✓ Signatures: ${currentCount}/${threshold}`);
+
+    if (currentCount >= threshold) {
+      setToast({ type: "success", message: "🎉 Ready to broadcast!" });
+    }
+  } catch (error) {
+    setStatus(`❌ Error: ${error.message}`);
+  } finally {
+    setLoading(false);
+    event.target.value = "";
+  }
+};
+
 
   const broadcastTx = useCallback(async () => {
     if (signedTxs.length < threshold)
