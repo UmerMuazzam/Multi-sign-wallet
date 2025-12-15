@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
-import fs from "fs"; // <- This line was missing
+import tailwindcss from "@tailwindcss/vite"; 
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 
 export default defineConfig({
@@ -25,8 +24,6 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    // https: {
-    //   pfx: fs.readFileSync("C:/vite-ssl/localhost.pfx"),
     //   passphrase: "vitepass",
     // },
     proxy: {
@@ -47,18 +44,6 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         rewrite: (path) => path.replace(/^\/broadcast-rpc/, ""),
-      },
-      "/cosmos-rest": {
-        target: "https://rest.provider-sentry-01.ics-testnet.polypore.xyz",
-        changeOrigin: true,
-        secure: true,
-        rewrite: (path) => path.replace(/^\/cosmos-rest/, ""),
-      },
-      "/cosmos-rpc": {
-        target: "https://rpc.provider-sentry-01.ics-testnet.polypore.xyz",
-        changeOrigin: true,
-        secure: true,
-        rewrite: (path) => path.replace(/^\/cosmos-rpc/, ""),
       },
     },
   },
