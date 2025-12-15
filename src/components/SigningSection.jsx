@@ -28,7 +28,7 @@ export const SigningSection = ({
         bgcolor: "white",
         borderRadius: "24px", // Requested Border Radius
         border: `1px solid ${THEME_COLORS.border}`,
-        p: { xs: 3, sm: 4 },
+        p: { xs: 1, sm: 2 },
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
         "@keyframes slideIn": {
@@ -38,7 +38,7 @@ export const SigningSection = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
         <Box
           sx={{
             p: 1,

@@ -43,7 +43,7 @@ export const SignatureBroadcaster = ({
       sx={{
         border: `1px solid ${THEME_COLORS.border}`,
         borderRadius: "24px", // Requested Border Radius
-        p: { xs: 3, sm: 4 },
+        p: { xs: 1, sm: 2 },
         bgcolor: "white",
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "fadeIn 0.5s ease-out",
@@ -58,7 +58,7 @@ export const SignatureBroadcaster = ({
         direction="row"
         justifyContent="space-between"
         alignItems="center"
-        mb={4}
+        mb={2}
       >
         <Stack direction="row" alignItems="center" spacing={1.5}>
           <Box
@@ -72,7 +72,7 @@ export const SignatureBroadcaster = ({
           >
             <FileUploadIcon fontSize="small" />
           </Box>
-          <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
+          <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
             Signatures
           </Typography>
         </Stack>
@@ -108,7 +108,7 @@ export const SignatureBroadcaster = ({
         sx={{
           display: "block",
           width: "100%",
-          mb: 4,
+          mb: 2,
           cursor: "pointer",
           "&:hover .upload-paper": {
             bgcolor: THEME_COLORS.primaryHover,
@@ -141,10 +141,10 @@ export const SignatureBroadcaster = ({
               transition: "all 0.3s ease",
             }}
           />
-          <Typography variant="body2" fontWeight={600} color={THEME_COLORS.title}>
+          <Typography variant="body2" fontWeight={600} fontSize={'13px'} color={THEME_COLORS.title}>
             Click to upload signature JSON files
           </Typography>
-          <Typography variant="caption" color={THEME_COLORS.textGray}>
+          <Typography variant="caption" fontSize={"11px"} color={THEME_COLORS.textGray}>
             Supports multiple file selection
           </Typography>
         </Paper>
@@ -158,7 +158,7 @@ export const SignatureBroadcaster = ({
       </Box>
 
       {/* Signature List */}
-      <Stack spacing={1.5} mb={4}>
+      <Stack spacing={1.5} mb={2}>
         {signedTxs.map((sig, i) => (
           <Paper
             key={i}
@@ -167,7 +167,7 @@ export const SignatureBroadcaster = ({
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              p: 2,
+              p: 1,
               bgcolor: "white",
               borderRadius: "16px",
               border: `1px solid ${THEME_COLORS.border}`,

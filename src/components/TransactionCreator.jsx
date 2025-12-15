@@ -49,7 +49,7 @@ export const TransactionCreator = ({
     "& .MuiOutlinedInput-root": {
       borderRadius: "12px", // Consistent rounded input
       bgcolor: "white",
-      fontSize: "0.9rem",
+      fontSize: "13px",
       "& fieldset": { borderColor: "#cbd5e1" },
       "&:hover fieldset": { borderColor: "#94a3b8" },
       "&.Mui-focused fieldset": {
@@ -71,7 +71,7 @@ export const TransactionCreator = ({
       sx={{
         bgcolor: "white",
         borderRadius: "24px", // Requested Border Radius
-        p: { xs: 3, sm: 4 },
+        p: { xs: 1, sm: 2 },
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
@@ -82,7 +82,7 @@ export const TransactionCreator = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
         <Box
           sx={{
             p: 1,
@@ -94,17 +94,17 @@ export const TransactionCreator = ({
         >
           <SendIcon fontSize="small" />
         </Box>
-        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
           Transaction Details
         </Typography>
       </Stack>
 
       {/* Inputs Grid */}
-      <Grid container spacing={2} mb={3}>
+      <Grid container spacing={2} mb={2}>
         <Grid item size={{ xs: 12, sm: 6 }}>
           <Typography
             variant="caption"
-            fontWeight={700}
+            fontWeight={600}
             color={THEME_COLORS.textGray}
             sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "12px", textTransform: "uppercase" }}
           >
@@ -152,7 +152,7 @@ export const TransactionCreator = ({
         <Paper
           elevation={0}
           sx={{
-            mt: 4,
+            mt: 2,
             p: 2.5,
             bgcolor: THEME_COLORS.bgTint,
             borderRadius: "16px",
@@ -161,7 +161,7 @@ export const TransactionCreator = ({
         >
           <Stack direction="row" alignItems="center" spacing={1} mb={2}>
             <LockIcon sx={{ color: THEME_COLORS.primary, fontSize: 18 }} />
-            <Typography variant="body2" fontWeight={700} color={THEME_COLORS.title}>
+            <Typography variant="body2" fontWeight={600} fontSize={"16px"} color={THEME_COLORS.title}>
               Secure Export
             </Typography>
           </Stack>
@@ -213,8 +213,8 @@ export const TransactionCreator = ({
                 bgcolor: THEME_COLORS.primary,
                 color: "white",
                 textTransform: "none",
-                fontWeight: 500,
-                fontSize: "14px",
+                fontWeight: 600,
+                fontSize: "13px",
                 px: 3,
                 py: 1,
                 borderRadius: "12px",

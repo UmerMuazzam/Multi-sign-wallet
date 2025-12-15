@@ -11,7 +11,6 @@ import {
   GlobalStyles,
   Link,
   useTheme,
-  useMediaQuery,
 } from "@mui/material";
 
 // MUI Icons
@@ -102,12 +101,12 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
       disableElevation
       startIcon={Icon ? <Icon style={{ fontSize: 20 }} /> : null}
       sx={{
-        py: 1.5,
+        py: 1.63,
         mb: 1,
         borderRadius: "12px", // Slightly rounded buttons inside the card
         textTransform: "none",
-        fontSize: "15px",
-        fontWeight: 500,
+        fontSize: "16px",
+        fontWeight: 600,
         transition: "all 0.3s ease",
         background: getBgColor(),
         color: isDefault ? "#334155" : "white",
@@ -237,7 +236,7 @@ export default function CreataMultiSignTx() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 3, sm: 5 },
+            p: { xs: 1, sm: 3 },
             width: "100%",
             borderRadius: "24px", // Requested Border Radius
             bgcolor: "rgba(255, 255, 255, 0.6)", // Slight translucency
@@ -248,14 +247,14 @@ export default function CreataMultiSignTx() {
         >
           {/* Header */}
           <Stack
-            direction={{ xs: "column", md: "row" }}
+            direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
-            alignItems={{ xs: "flex-start", md: "center" }}
+            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            mb={5}
+            mb={{ xs: 2, md: 3 }}
           >
             {/* Title Section */}
-            <Stack direction="row" alignItems="center" spacing={1.5}>
+            <Stack direction="row" alignItems="center" spacing={1}>
               <Box
                 sx={{
                   p: 1.5,
@@ -267,19 +266,17 @@ export default function CreataMultiSignTx() {
                   border: "1px solid #f0f0f0",
                 }}
               >
-                <GroupIcon sx={{ fontSize: 32 }} />
+                <GroupIcon sx={{ fontSize: 24 }} />
               </Box>
               <Box>
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={1} 
-                >
+                <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
                     variant="h6"
                     component="h1"
                     sx={{
                       fontWeight: 700,
+                      fontSize: "16px",
+                      lineHeight: 1,
                       color: THEME_COLORS.title, // #212529
                     }}
                   >
@@ -290,7 +287,7 @@ export default function CreataMultiSignTx() {
                     size="small"
                     sx={{
                       height: 22,
-                      fontSize: "0.65rem",
+                      fontSize: "11px",
                       fontWeight: 700,
                       letterSpacing: "0.05em",
                       bgcolor: "rgba(1, 62, 183, 0.1)",
@@ -302,7 +299,11 @@ export default function CreataMultiSignTx() {
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
                     variant="body2"
-                    sx={{ color: THEME_COLORS.textGray, fontWeight: 500,fontSize:'13px' }}
+                    sx={{
+                      color: THEME_COLORS.textGray,
+                      fontWeight: 500,
+                      fontSize: "11px",
+                    }}
                   >
                     Multisig Manager
                   </Typography>
@@ -378,7 +379,7 @@ export default function CreataMultiSignTx() {
                     display: "flex",
                     alignItems: "center",
                     gap: 1,
-                    fontSize:'13px'
+                    fontSize: "11px",
                   }}
                 >
                   <TimelineIcon

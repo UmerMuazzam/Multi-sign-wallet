@@ -26,7 +26,7 @@ export const WalletLoader = ({
     <Box
       sx={{
         bgcolor: "white",
-        p: { xs: 3, sm: 4 },
+        p: { xs: 1, sm: 2.4 },
         borderRadius: "24px", // Requested Border Radius
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
@@ -50,12 +50,12 @@ export const WalletLoader = ({
         >
           <VpnKeyIcon fontSize="small" />
         </Box>
-        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
           Step 1: Load Your Wallet
         </Typography>
       </Stack>
 
-      <Typography variant="body2" color={THEME_COLORS.textGray} mb={4}>
+      <Typography variant="body2" fontSize={"13px"} color={THEME_COLORS.textGray} mb={2}>
         Enter your mnemonic phrase (12 or 24 words) to load your wallet for
         signing.
       </Typography>
@@ -69,12 +69,12 @@ export const WalletLoader = ({
         value={mnemonic}
         onChange={(e) => setMnemonic(e.target.value)}
         sx={{
-          mb: 4,
+          mb: 3,
           "& .MuiOutlinedInput-root": {
             borderRadius: "12px", // Consistent input radius
             bgcolor: "white",
             fontFamily: "monospace",
-            fontSize: "0.875rem",
+            fontSize: "13px",
             "& fieldset": { borderColor: "#cbd5e1" },
             "&:hover fieldset": { borderColor: "#94a3b8" },
             "&.Mui-focused fieldset": {

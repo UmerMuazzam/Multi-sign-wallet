@@ -56,7 +56,7 @@ export const TransactionUploader = ({
     "& .MuiOutlinedInput-root": {
       borderRadius: "12px",
       bgcolor: "white",
-      fontSize: "0.85rem",
+      fontSize: "13px",
       fontFamily: "monospace",
       "& fieldset": { borderColor: "#cbd5e1" },
       "&:hover fieldset": { borderColor: "#94a3b8" },
@@ -71,7 +71,7 @@ export const TransactionUploader = ({
     <Box
       sx={{
         bgcolor: "white",
-        p: { xs: 3, sm: 4 },
+        p: { xs: 1, sm: 2.4 },
         borderRadius: "24px", // Requested Border Radius
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
@@ -83,7 +83,7 @@ export const TransactionUploader = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
         <Box
           sx={{
             p: 1,
@@ -95,7 +95,7 @@ export const TransactionUploader = ({
         >
           <DescriptionIcon fontSize="small" />
         </Box>
-        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontSize={'16px'} fontWeight={600} color={THEME_COLORS.title}>
           Step 2: Upload Unsigned Transaction
         </Typography>
       </Stack>
@@ -143,11 +143,12 @@ export const TransactionUploader = ({
               <Typography
                 variant="body2"
                 fontWeight={600}
+                fontSize={'13px'}
                 color={THEME_COLORS.title}
               >
                 Click to upload (JSON or .enc.json)
               </Typography>
-              <Typography variant="caption" color={THEME_COLORS.textGray}>
+              <Typography variant="caption" fontSize={"11px"} color={THEME_COLORS.textGray}>
                 Supports standard and encrypted transaction files
               </Typography>
             </Paper>

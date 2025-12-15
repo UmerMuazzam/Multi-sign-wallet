@@ -55,7 +55,7 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
         fontWeight: 700,
         textTransform: "uppercase",
         letterSpacing: "0.05em",
-        fontSize: "0.7rem",
+        fontSize: "10px",
       }}
     >
       {label}
@@ -134,7 +134,7 @@ export const MultisigSetup = ({
     <Box
       sx={{
         bgcolor: "#ffffff",
-        p: { xs: 2, sm: 4 },
+        p: { xs: 1, sm: 2.4 },
         borderRadius: "24px",
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
@@ -146,7 +146,7 @@ export const MultisigSetup = ({
       }}
     >
       {/* Title */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
         <Box
           sx={{
             p: 1,
@@ -158,7 +158,7 @@ export const MultisigSetup = ({
         >
           <SettingsIcon fontSize="small" />
         </Box>
-        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
           Multisig Configuration
         </Typography>
       </Stack>
@@ -169,10 +169,10 @@ export const MultisigSetup = ({
         spacing={1}
         sx={{
           bgcolor: THEME_COLORS.bgLight,
-          p: 0.75,
+          p: "3px",
           borderRadius: "16px",
           border: `1px solid ${THEME_COLORS.border}`,
-          mb: 4,
+          mb: 2,
         }}
       >
         {[
@@ -187,9 +187,9 @@ export const MultisigSetup = ({
             sx={{
               borderRadius: "12px",
               textTransform: "none",
-              fontWeight: 500,
-              fontSize: "15px",
-              py: 1,
+              fontWeight: 600,
+              fontSize: "14px",
+              py: .5,
               transition: "all 0.3s ease",
               // Logic for Active Tab Color
               bgcolor:
@@ -278,7 +278,7 @@ export const MultisigSetup = ({
                   mb={1.5}
                 >
                   <Typography
-                    variant="body2"
+                    fontSize="13px"
                     fontWeight={600}
                     color={THEME_COLORS.title}
                   >
@@ -316,7 +316,7 @@ export const MultisigSetup = ({
                       "& .MuiOutlinedInput-root": {
                         borderRadius: "10px",
                         bgcolor: THEME_COLORS.bgLight,
-                        fontSize: "0.9rem",
+                        fontSize: "13px",
                         "& fieldset": { borderColor: "transparent" },
                         "&:hover fieldset": { borderColor: "#cbd5e1" },
                         "&.Mui-focused fieldset": {
@@ -338,7 +338,7 @@ export const MultisigSetup = ({
                       textTransform: "none",
                       whiteSpace: "nowrap",
                       fontWeight: 600,
-                      fontSize: "0.8rem",
+                      fontSize: "11px",
                       px: 2.5,
                       border: "1px solid",
                       // Keep secondary actions outlined or transparent to avoid visual clutter
@@ -388,7 +388,7 @@ export const MultisigSetup = ({
       {activeTab === "existing" && (
         <Stack spacing={3}>
           <Box>
-            <Typography variant="body2" color={THEME_COLORS.textGray} mb={1}>
+            <Typography fontSize={'13px'} variant="body2" color={THEME_COLORS.textGray} mb={1}>
               Multisig Address
             </Typography>
             <TextField
@@ -400,7 +400,8 @@ export const MultisigSetup = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: "12px",
                   bgcolor: "white",
-                  minHeight: "40px", // optional fine-tuning
+                  fontSize:"13px",
+                  minHeight: "44px", // optional fine-tuning
                   "& fieldset": { borderColor: "#cbd5e1" },
                   "&.Mui-focused fieldset": {
                     borderColor: THEME_COLORS.primary,
@@ -424,10 +425,11 @@ export const MultisigSetup = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
+                marginTop:'16px'
               }}
             >
               <Box>
-                <Typography variant="body2" fontWeight={700} color="#065f46">
+                <Typography variant="body2" fontSize={"13px"} fontWeight={600} color="#065f46">
                   Success! Found Config
                 </Typography>
                 <Stack direction="row" spacing={1} mt={0.5}>
@@ -477,7 +479,8 @@ export const MultisigSetup = ({
             <Stack direction="row" alignItems="center" spacing={1} mb={0.5}>
               <Typography
                 variant="caption"
-                fontWeight={700}
+                fontWeight={600}
+                fontSize={'11px'}
                 color={THEME_COLORS.primary}
                 textTransform="uppercase"
                 letterSpacing={0.5}
@@ -497,7 +500,7 @@ export const MultisigSetup = ({
             </Stack>
             <Typography
               variant="body2"
-              fontWeight={600}
+              fontWeight={500}
               color={THEME_COLORS.title}
               fontFamily="monospace"
               sx={{ wordBreak: "break-all", mb: 0.5 }}

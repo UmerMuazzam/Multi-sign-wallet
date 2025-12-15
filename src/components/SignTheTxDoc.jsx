@@ -101,8 +101,8 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
         py: 1.5,
         borderRadius: "12px",
         textTransform: "none",
-        fontSize: "15px",
-        fontWeight: 500,
+        fontSize: "16px",
+        fontWeight: 600,
         transition: "all 0.3s ease",
         background: getBgColor(),
         color: isDefault ? "#334155" : "white",
@@ -216,7 +216,7 @@ export default function SignTheTxDoc() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 3, sm: 5 },
+            p: { xs: 1, sm: 3 },
             borderRadius: "24px", // Requested Border Radius
             bgcolor: "rgba(255, 255, 255, 0.7)", // Slight translucency
             backdropFilter: "blur(20px)",
@@ -226,13 +226,13 @@ export default function SignTheTxDoc() {
         >
           {/* Header Section */}
           <Stack
-            direction={{ xs: "column", md: "row" }}
+            direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
-            alignItems={{ xs: "flex-start", md: "center" }}
+            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={3}
-            mb={6}
+            mb={3}
           >
-            <Stack direction="row" alignItems="center" spacing={1.5}>
+            <Stack direction="row" alignItems="center" spacing={1}>
               <Box
                 sx={{
                   p: 1.5,
@@ -243,7 +243,7 @@ export default function SignTheTxDoc() {
                   boxShadow: `0 8px 16px -4px ${THEME_COLORS.primary}`,
                 }}
               >
-                <DescriptionIcon sx={{ fontSize: 32 }} />
+                <DescriptionIcon sx={{ fontSize: 25.6 }} />
               </Box>
               <Box>
                 <Stack direction="row" alignItems="center" spacing={1}>
@@ -252,8 +252,9 @@ export default function SignTheTxDoc() {
                     component="h1"
                     sx={{
                       fontWeight: 700,
+                      fontSize: "16px",
+                      lineHeight: 1,
                       color: THEME_COLORS.title, // #212529
-                      letterSpacing: "-0.025em",
                     }}
                   >
                     CREATACHAIN
@@ -262,10 +263,10 @@ export default function SignTheTxDoc() {
                     label="ZENITH"
                     size="small"
                     sx={{
-                      height: 20,
-                      fontSize: "0.625rem",
+                      height: 22,
+                      fontSize: "11px",
                       fontWeight: 700,
-                      letterSpacing: "0.1em",
+                      letterSpacing: "0.05em",
                       bgcolor: "rgba(1, 62, 183, 0.1)",
                       color: THEME_COLORS.primary,
                       borderRadius: "6px",
@@ -273,8 +274,8 @@ export default function SignTheTxDoc() {
                   />
                 </Stack>
                 <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography 
-                    sx={{ color: "#64748b", fontWeight: 500, fontSize: "13px" }}
+                  <Typography
+                    sx={{ color: "#64748b", fontWeight: 500, fontSize: "11px" }}
                   >
                     Transaction Signer
                   </Typography>
@@ -288,7 +289,11 @@ export default function SignTheTxDoc() {
                   />
                   <Typography
                     variant="caption"
-                    sx={{ fontFamily: "monospace", color: "#94a3b8" }}
+                    sx={{
+                      fontFamily: "monospace",
+                      color: "#94a3b8",
+                      fontSize: "11px",
+                    }}
                   >
                     Offline Signing Tool
                   </Typography>
@@ -300,13 +305,13 @@ export default function SignTheTxDoc() {
             <Box
               sx={{
                 px: 2.5,
-                py: 1.25,
+                py: 1,
                 borderRadius: "50px", // Pill shape
                 border: "1px solid",
                 bgcolor: "white",
                 borderColor: "#e2e8f0",
                 boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
-                maxWidth: 300,
+                maxWidth: 320,
               }}
             >
               <Typography
@@ -317,7 +322,7 @@ export default function SignTheTxDoc() {
                   alignItems: "center",
                   gap: 1.5,
                   fontWeight: 500,
-                  fontSize:"12px"
+                  fontSize: "11px",
                 }}
               >
                 <TimelineIcon
