@@ -1,5 +1,21 @@
-// components/TransactionCreator.jsx
-import { Send, Lock, Eye, EyeOff, Copy } from "lucide-react";
+import {
+  Box,
+  Typography,
+  Stack,
+  TextField,
+  InputAdornment,
+  IconButton,
+  Button,
+  Grid, // Using Grid v2
+  Paper,
+} from "@mui/material";
+
+// MUI Icons
+import SendIcon from "@mui/icons-material/Send";
+import LockIcon from "@mui/icons-material/Lock";
+import VisibilityIcon from "@mui/icons-material/Visibility"; // Replaces Eye
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff"; // Replaces EyeOff
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 
 export const TransactionCreator = ({
   recipient,
@@ -17,88 +33,194 @@ export const TransactionCreator = ({
   copyUnsignedTx,
   Btn,
 }) => {
+  // Reusable Input Style to match the Tailwind design
+  const inputSx = {
+    "& .MuiOutlinedInput-root": {
+      borderRadius: 2, // rounded-lg
+      bgcolor: "white",
+      fontSize: "0.875rem", // text-sm
+      "& fieldset": { borderColor: "#cbd5e1" }, // border-slate-300
+      "&:hover fieldset": { borderColor: "#94a3b8" },
+      "&.Mui-focused fieldset": {
+        borderColor: "#007FC1", // focus:ring-[#007FC1]
+        borderWidth: 2,
+      },
+    },
+    "& input": {
+      py: 1.5, // py-2.5
+      px: 2, // px-4
+    },
+  };
+
   return (
-    <div className="border border-slate-200 rounded-2xl p-6 bg-white shadow-sm animate-slide-in">
-      <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2 text-lg">
-        <Send className="w-5 h-5 text-[#007FC1]" />
-        Transaction Details
-      </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-        <div>
-          <label className="block text-xs font-semibold text-slate-500 mb-1 ml-1">
+    <Box
+      sx={{
+        bgcolor: "white",
+        borderRadius: 4, // rounded-2xl
+        p: 3, // p-6
+        border: "1px solid #e2e8f0", // border-slate-200
+        boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)", // shadow-sm
+        animation: "slideIn 0.5s ease-out",
+        "@keyframes slideIn": {
+          from: { opacity: 0, transform: "translateY(10px)" },
+          to: { opacity: 1, transform: "translateY(0)" },
+        },
+      }}
+    >
+      {/* Header */}
+      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
+        <SendIcon sx={{ color: "#007FC1", fontSize: 20 }} />
+        <Typography variant="h6" fontWeight={600} color="#0f172a">
+          Transaction Details
+        </Typography>
+      </Stack>
+
+      {/* Inputs Grid */}
+      <Grid container spacing={2} mb={3}>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <Typography
+            variant="caption"
+            fontWeight={600}
+            color="#64748b" // slate-500
+            sx={{ mb: 0.5, ml: 0.5, display: "block" }}
+          >
             Recipient
-          </label>
-          <input
+          </Typography>
+          <TextField
+            fullWidth
+            placeholder="creata1..."
             value={recipient}
             onChange={(e) => setRecipient(e.target.value)}
-            placeholder="creata1..."
-            className="w-full px-4 py-2.5 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm focus:ring-2 focus:ring-[#007FC1] outline-none"
+            sx={inputSx}
           />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-500 mb-1 ml-1">
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <Typography
+            variant="caption"
+            fontWeight={600}
+            color="#64748b"
+            sx={{ mb: 0.5, ml: 0.5, display: "block" }}
+          >
             Amount (UCTA)
-          </label>
-          <input
+          </Typography>
+          <TextField
+            fullWidth
             type="number"
+            placeholder="1000"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="1000"
-            className="w-full px-4 py-2.5 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm focus:ring-2 focus:ring-[#007FC1] outline-none"
+            sx={inputSx}
           />
-        </div>
-      </div>
+        </Grid>
+      </Grid>
+
+      {/* Main Action Button */}
       <Btn onClick={generateTx} disabled={loading || unsignedTx} color="brand">
         {unsignedTx ? "Tx Generated" : "Generate Transaction"}
       </Btn>
 
+      {/* Secure Download Section */}
       {unsignedTx && (
-        <div className="mt-6 bg-slate-50 p-5 rounded-xl border border-slate-200">
-          <div className="flex items-center gap-2 mb-3 text-slate-800">
-            <Lock className="w-4 h-4 text-[#007FC1]" />
-            <span className="font-bold text-sm">Secure Download</span>
-          </div>
+        <Paper
+          elevation={0}
+          sx={{
+            mt: 3,
+            p: 2.5,
+            bgcolor: "#f8fafc", // bg-slate-50
+            borderRadius: 3, // rounded-xl
+            border: "1px solid #e2e8f0", // border-slate-200
+          }}
+        >
+          <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+            <LockIcon sx={{ color: "#007FC1", fontSize: 18 }} />
+            <Typography variant="body2" fontWeight={700} color="#1e293b">
+              Secure Download
+            </Typography>
+          </Stack>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <input
-                type={showPassword ? "text" : "password"}
-                value={encPassword}
-                onChange={(e) => setEncPassword(e.target.value)}
-                placeholder="Encryption Password"
-                className="w-full px-4 py-2.5 pr-10 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm focus:ring-2 focus:ring-[#007FC1] outline-none placeholder-slate-400"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
-            </div>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1.5}
+            alignItems="stretch"
+          >
+            {/* Password Input */}
+            <TextField
+              fullWidth
+              placeholder="Encryption Password"
+              type={showPassword ? "text" : "password"}
+              value={encPassword}
+              onChange={(e) => setEncPassword(e.target.value)}
+              sx={{
+                ...inputSx,
+                flex: 1,
+              }}
+              slotProps={{
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setShowPassword(!showPassword)}
+                        edge="end"
+                        size="small"
+                        sx={{ color: "#94a3b8" }}
+                      >
+                        {showPassword ? (
+                          <VisibilityOffIcon fontSize="small" />
+                        ) : (
+                          <VisibilityIcon fontSize="small" />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
 
-            <button
+            {/* Encrypt & Download Button */}
+            <Button
               onClick={downloadUnsignedTx}
-              className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 transition-all"
+              startIcon={<LockIcon sx={{ fontSize: 18 }} />}
+              sx={{
+                background: "linear-gradient(to right, #f97316, #ea580c)", // orange-500 to orange-600
+                color: "white",
+                textTransform: "none",
+                fontWeight: 500,
+                fontSize: "0.875rem",
+                px: 3,
+                py: 1,
+                borderRadius: 2,
+                boxShadow: "0 10px 15px -3px rgba(249, 115, 22, 0.2)",
+                whiteSpace: "nowrap",
+                "&:hover": {
+                  background: "linear-gradient(to right, #fb923c, #f97316)", // orange-400 to orange-500
+                },
+              }}
             >
-              <Lock className="w-4 h-4" />
               Encrypt & Download
-            </button>
+            </Button>
 
-            <button
+            {/* Copy Button */}
+            <IconButton
               onClick={copyUnsignedTx}
-              className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-slate-600 hover:text-[#007FC1] text-sm flex items-center justify-center transition-colors"
               title="Copy Plain JSON"
+              sx={{
+                bgcolor: "white",
+                border: "1px solid #cbd5e1", // border-slate-300
+                borderRadius: 2,
+                color: "#475569", // slate-600
+                width: { xs: "auto", sm: 44 }, // height match
+                "&:hover": {
+                  bgcolor: "#f8fafc",
+                  color: "#007FC1",
+                },
+                transition: "colors 0.2s",
+              }}
             >
-              <Copy className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+              <ContentCopyIcon fontSize="small" />
+            </IconButton>
+          </Stack>
+        </Paper>
       )}
-    </div>
+    </Box>
   );
 };

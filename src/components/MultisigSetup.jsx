@@ -1,6 +1,96 @@
-// components/MultisigSetup.jsx
-import { Settings, Plus, Minus, Copy, CheckCircle } from "lucide-react";
-import { formatBal } from "./useMultisig"; // Adjust path as needed
+import {
+  Box,
+  Typography,
+  Stack,
+  Button,
+  IconButton,
+  TextField,
+  Paper,
+  Chip,
+  Grid,
+} from "@mui/material";
+
+// MUI Icons
+import SettingsIcon from "@mui/icons-material/Settings";
+import AddIcon from "@mui/icons-material/Add";
+import RemoveIcon from "@mui/icons-material/Remove";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
+import { formatBal } from "./useMultisig";
+
+// Helper Component for Counter Controls (Participants/Threshold)
+const CounterControl = ({ label, value, onMinus, onPlus }) => (
+  <Paper
+    elevation={0}
+    sx={{
+      p: 2,
+      borderRadius: 3,
+      border: "1px solid #e2e8f0", // slate-200
+      boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+      bgcolor: "white",
+    }}
+  >
+    <Typography
+      variant="caption"
+      sx={{
+        display: "block",
+        mb: 1,
+        color: "#007FC1",
+        fontWeight: 700,
+        textTransform: "uppercase",
+        letterSpacing: "0.05em",
+      }}
+    >
+      {label}
+    </Typography>
+    <Stack direction="row" alignItems="center" spacing={1.5}>
+      <IconButton
+        onClick={onMinus}
+        size="small"
+        sx={{
+          bgcolor: "#f1f5f9", // slate-100
+          color: "#475569", // slate-600
+          borderRadius: 2,
+          "&:hover": {
+            bgcolor: "#007FC1",
+            color: "white",
+          },
+          transition: "colors 0.2s",
+        }}
+      >
+        <RemoveIcon fontSize="small" />
+      </IconButton>
+      <Typography
+        variant="h6"
+        sx={{
+          fontWeight: 700,
+          color: "#0f172a", // slate-900
+          width: 32,
+          textAlign: "center",
+        }}
+      >
+        {value}
+      </Typography>
+      <IconButton
+        onClick={onPlus}
+        size="small"
+        sx={{
+          bgcolor: "#f1f5f9", // slate-100
+          color: "#475569", // slate-600
+          borderRadius: 2,
+          "&:hover": {
+            bgcolor: "#007FC1",
+            color: "white",
+          },
+          transition: "colors 0.2s",
+        }}
+      >
+        <AddIcon fontSize="small" />
+      </IconButton>
+    </Stack>
+  </Paper>
+);
 
 export const MultisigSetup = ({
   activeTab,
@@ -18,135 +108,225 @@ export const MultisigSetup = ({
   multisigAddr,
   multisigBalance,
   multisigPubkeyData,
-  Btn, // Passing the generic Button component as a prop or import it directly
+  Btn,
 }) => {
   return (
-    <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 animate-slide-in">
-      <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2 text-lg">
-        <Settings className="w-5 h-5 text-[#007FC1]" />
-        Multisig Configuration
-      </h3>
+    <Box
+      sx={{
+        bgcolor: "#f8fafc", // slate-50
+        p: 3,
+        borderRadius: 4, // rounded-2xl
+        border: "1px solid #e2e8f0", // slate-200
+        animation: "fadeIn 0.5s ease-out",
+        "@keyframes fadeIn": {
+          from: { opacity: 0, transform: "translateY(10px)" },
+          to: { opacity: 1, transform: "translateY(0)" },
+        },
+      }}
+    >
+      {/* Title */}
+      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
+        <SettingsIcon sx={{ color: "#007FC1", fontSize: 20 }} />
+        <Typography variant="h6" fontWeight={600} color="#0f172a">
+          Multisig Configuration
+        </Typography>
+      </Stack>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
-        <button
-          onClick={() => setActiveTab("generate")}
-          className={`flex-1 px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-            activeTab === "generate"
-              ? "bg-[#007FC1] text-white shadow-md shadow-blue-500/20"
-              : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          Generate New
-        </button>
-        <button
-          onClick={() => setActiveTab("existing")}
-          className={`flex-1 px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-            activeTab === "existing"
-              ? "bg-[#007FC1] text-white shadow-md shadow-blue-500/20"
-              : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          Use Existing
-        </button>
-      </div>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{
+          bgcolor: "white",
+          p: 0.5,
+          borderRadius: 3,
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+          mb: 3,
+        }}
+      >
+        {[
+          { id: "generate", label: "Generate New" },
+          { id: "existing", label: "Use Existing" },
+        ].map((tab) => (
+          <Button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            fullWidth
+            disableElevation
+            sx={{
+              borderRadius: 2,
+              textTransform: "none",
+              fontWeight: 500,
+              py: 1,
+              transition: "all 0.3s",
+              bgcolor: activeTab === tab.id ? "#007FC1" : "transparent",
+              color: activeTab === tab.id ? "white" : "#64748b",
+              boxShadow:
+                activeTab === tab.id
+                  ? "0 4px 6px -1px rgba(59, 130, 246, 0.2)"
+                  : "none",
+              "&:hover": {
+                bgcolor: activeTab === tab.id ? "#006096" : "#f8fafc",
+                color: activeTab === tab.id ? "white" : "#334155",
+              },
+            }}
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </Stack>
 
       {activeTab === "generate" && (
         <>
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-              <label className="block text-xs text-[#007FC1] mb-2 font-bold uppercase tracking-wider">
-                Total Participants (N)
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setTotalSigners(Math.max(2, totalSigners - 1))}
-                  className="p-1.5 bg-slate-100 rounded-lg hover:bg-[#007FC1] hover:text-white transition-colors text-slate-600"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <span className="text-xl font-bold text-slate-900 w-8 text-center">
-                  {totalSigners}
-                </span>
-                <button
-                  onClick={() =>
-                    setTotalSigners(Math.min(10, totalSigners + 1))
-                  }
-                  className="p-1.5 bg-slate-100 rounded-lg hover:bg-[#007FC1] hover:text-white transition-colors text-slate-600"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-              <label className="block text-xs text-[#007FC1] mb-2 font-bold uppercase tracking-wider">
-                Threshold (K)
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setThreshold(Math.max(1, threshold - 1))}
-                  className="p-1.5 bg-slate-100 rounded-lg hover:bg-[#007FC1] hover:text-white transition-colors text-slate-600"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <span className="text-xl font-bold text-slate-900 w-8 text-center">
-                  {threshold}
-                </span>
-                <button
-                  onClick={() =>
-                    setThreshold(Math.min(totalSigners, threshold + 1))
-                  }
-                  className="p-1.5 bg-slate-100 rounded-lg hover:bg-[#007FC1] hover:text-white transition-colors text-slate-600"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* Counters Grid */}
+          <Grid container spacing={2} mb={3}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <CounterControl
+                label="Total Participants (N)"
+                value={totalSigners}
+                onMinus={() => setTotalSigners(Math.max(2, totalSigners - 1))}
+                onPlus={() => setTotalSigners(Math.min(10, totalSigners + 1))}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <CounterControl
+                label="Threshold (K)"
+                value={threshold}
+                onMinus={() => setThreshold(Math.max(1, threshold - 1))}
+                onPlus={() =>
+                  setThreshold(Math.min(totalSigners, threshold + 1))
+                }
+              />
+            </Grid>
+          </Grid>
 
-          <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+          {/* Participants List */}
+          <Stack
+            spacing={1.5}
+            sx={{
+              maxHeight: 400,
+              overflowY: "auto",
+              pr: 1,
+              mb: 3,
+              // Custom Scrollbar
+              "&::-webkit-scrollbar": { width: "6px" },
+              "&::-webkit-scrollbar-track": { background: "transparent" },
+              "&::-webkit-scrollbar-thumb": {
+                background: "#cbd5e1",
+                borderRadius: "3px",
+              },
+            }}
+          >
             {participants.map((p, i) => (
-              <div
+              <Paper
                 key={i}
-                className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-[#00B8EC] transition-colors"
+                elevation={0}
+                sx={{
+                  p: 2,
+                  borderRadius: 3,
+                  border: "1px solid #e2e8f0",
+                  bgcolor: "white",
+                  transition: "border-color 0.2s",
+                  "&:hover": {
+                    borderColor: "#00B8EC",
+                  },
+                }}
               >
-                <div className="flex justify-between mb-2">
-                  <label className="text-sm font-medium text-slate-700">
+                <Stack
+                  direction="row"
+                  justifyContent="space-between"
+                  alignItems="center"
+                  mb={1}
+                >
+                  <Typography variant="body2" fontWeight={500} color="#334155">
                     Participant {i + 1}
-                  </label>
+                  </Typography>
                   {p.pubKey && (
-                    <span className="text-xs text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-                      ✓ PubKey Ready
-                    </span>
+                    <Chip
+                      label="✓ PubKey Ready"
+                      size="small"
+                      sx={{
+                        height: 22,
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        bgcolor: "#ecfdf5", // emerald-50
+                        color: "#059669", // emerald-600
+                        border: "1px solid #d1fae5",
+                      }}
+                    />
                   )}
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
+                </Stack>
+                <Stack direction="row" spacing={1}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    placeholder="creata1..."
                     value={p.address}
                     onChange={(e) =>
                       updateParticipant(i, "address", e.target.value)
                     }
-                    placeholder={`creata1...`}
-                    className="flex-1 px-4 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white text-slate-900 focus:ring-2 focus:ring-[#007FC1] outline-none transition-all"
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: 2,
+                        bgcolor: "white",
+                        fontFamily: "monospace",
+                        fontSize: "0.875rem",
+                        "& fieldset": { borderColor: "#cbd5e1" },
+                        "&:hover fieldset": { borderColor: "#94a3b8" },
+                        "&.Mui-focused fieldset": {
+                          borderColor: "#007FC1",
+                          borderWidth: 2,
+                        },
+                      },
+                    }}
                   />
-                  <button
+                  <Button
                     onClick={() => fetchPubKeyFromChain(i)}
                     disabled={!p.address || loading || !!p.pubKey}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold border transition-all ${
-                      p.pubKey
-                        ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                        : "bg-[#007FC1]/5 text-[#007FC1] border-[#007FC1]/20 hover:bg-[#007FC1] hover:text-white"
-                    }`}
+                    variant="outlined"
+                    sx={{
+                      borderRadius: 2,
+                      textTransform: "none",
+                      whiteSpace: "nowrap",
+                      fontWeight: 700,
+                      fontSize: "0.75rem",
+                      px: 2,
+                      ...(p.pubKey
+                        ? {
+                            // Fetched State (Green)
+                            bgcolor: "#ecfdf5",
+                            color: "#059669",
+                            borderColor: "#a7f3d0",
+                            "&:hover": {
+                              bgcolor: "#d1fae5",
+                              borderColor: "#6ee7b7",
+                            },
+                          }
+                        : {
+                            // Default State (Brand)
+                            bgcolor: "rgba(0, 127, 193, 0.05)",
+                            color: "#007FC1",
+                            borderColor: "rgba(0, 127, 193, 0.2)",
+                            "&:hover": {
+                              bgcolor: "#007FC1",
+                              color: "white",
+                              borderColor: "#007FC1",
+                            },
+                          }),
+                      "&.Mui-disabled": {
+                        opacity: 0.6,
+                      },
+                    }}
                   >
                     {p.pubKey ? "Fetched" : "Fetch Key"}
-                  </button>
-                </div>
-              </div>
+                  </Button>
+                </Stack>
+              </Paper>
             ))}
-          </div>
+          </Stack>
 
-          <div className="mt-6 pt-4 border-t border-slate-200">
+          <Box sx={{ mt: 3, pt: 2, borderTop: "1px solid #e2e8f0" }}>
             <Btn
               onClick={createMultisig}
               disabled={loading || participants.some((p) => !p.pubKey)}
@@ -154,63 +334,126 @@ export const MultisigSetup = ({
             >
               Create {threshold}-of-{totalSigners} Multisig
             </Btn>
-          </div>
+          </Box>
         </>
       )}
 
       {activeTab === "existing" && (
-        <div className="space-y-4">
-          <input
-            type="text"
+        <Stack spacing={2}>
+          <TextField
+            fullWidth
+            placeholder="Enter existing multisig address (creata1...)"
             value={multisigAddr}
             onChange={handleExistingMultisig}
-            placeholder="Enter existing multisig address (creata1...)"
-            className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-white text-slate-900 focus:ring-2 focus:ring-[#007FC1] outline-none"
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: "white",
+                py: 0.5,
+                "& fieldset": { borderColor: "#cbd5e1" },
+                "&.Mui-focused fieldset": {
+                  borderColor: "#007FC1",
+                  borderWidth: 2,
+                },
+              },
+            }}
           />
           {multisigAddr && multisigPubkeyData && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
-              <div>
-                <p className="text-emerald-800 text-sm font-bold">
+            <Paper
+              elevation={0}
+              sx={{
+                p: 2,
+                bgcolor: "#ecfdf5", // emerald-50
+                border: "1px solid #a7f3d0", // emerald-200
+                borderRadius: 2,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Box>
+                <Typography variant="body2" fontWeight={700} color="#065f46">
                   ✓ Found {threshold}-of-{totalSigners} Multisig
-                </p>
-                <p className="text-slate-500 font-mono text-xs mt-1">
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="#64748b"
+                  fontFamily="monospace"
+                  sx={{ mt: 0.5, display: "block" }}
+                >
                   Balance:{" "}
-                  <span className="text-slate-900 font-medium">
+                  <Box component="span" fontWeight={600} color="#0f172a">
                     {formatBal(multisigBalance) || 0} CTA
-                  </span>
-                </p>
-              </div>
-              <CheckCircle className="w-5 h-5 text-emerald-500" />
-            </div>
+                  </Box>
+                </Typography>
+              </Box>
+              <CheckCircleIcon sx={{ color: "#10b981", fontSize: 24 }} />
+            </Paper>
           )}
-        </div>
+        </Stack>
       )}
 
-      {/* Address Display */}
+      {/* Generated Address Display */}
       {multisigAddr && activeTab === "generate" && (
-        <div className="mt-6 bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-center justify-between animate-fade-in shadow-sm">
-          <div>
-            <p className="text-[#007FC1] text-xs uppercase font-bold mb-1">
+        <Paper
+          elevation={0}
+          sx={{
+            mt: 3,
+            p: 2,
+            bgcolor: "#eff6ff", // blue-50
+            border: "1px solid #dbeafe", // blue-100
+            borderRadius: 3,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            animation: "fadeIn 0.5s",
+            boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+          }}
+        >
+          <Box>
+            <Typography
+              variant="caption"
+              fontWeight={700}
+              color="#007FC1"
+              textTransform="uppercase"
+              letterSpacing={0.5}
+            >
               Generated Multisig Address
-            </p>
-            <p className="text-slate-800 font-mono break-all text-sm font-medium">
+            </Typography>
+            <Typography
+              variant="body2"
+              fontWeight={600}
+              color="#1e293b"
+              fontFamily="monospace"
+              sx={{ wordBreak: "break-all", my: 0.5 }}
+            >
               {multisigAddr}
-            </p>
-            <p className="text-slate-500 text-xs mt-1">
+            </Typography>
+            <Typography variant="caption" color="#64748b">
               Balance:{" "}
-              <span className="text-slate-900">
+              <Box component="span" color="#0f172a" fontWeight={500}>
                 {formatBal(multisigBalance) || 0} CTA
-              </span>
-            </p>
-          </div>
-          <button
+              </Box>
+            </Typography>
+          </Box>
+          <IconButton
             onClick={() => navigator.clipboard.writeText(multisigAddr)}
-            className="p-2 hover:bg-white rounded-lg transition-colors text-[#007FC1]"
+            sx={{
+              color: "#007FC1",
+              bgcolor: "transparent",
+              borderRadius: 2,
+              border: "1px solid transparent",
+              "&:hover": {
+                bgcolor: "white",
+                borderColor: "#bfdbfe",
+              },
+              transition: "all 0.2s",
+            }}
           >
-            <Copy className="w-5 h-5" />
-          </button>
-        </div>
+            <ContentCopyIcon fontSize="small" />
+          </IconButton>
+        </Paper>
       )}
-    </div>
+    </Box>
   );
 };

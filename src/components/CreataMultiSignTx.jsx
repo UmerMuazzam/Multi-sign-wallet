@@ -1,10 +1,26 @@
 import {
-  AlertCircle,
-  CheckCircle,
-  Users,
-  ExternalLink,
-  Activity,
-} from "lucide-react";
+  Box,
+  Container,
+  Paper,
+  Typography,
+  Chip,
+  Button,
+  Snackbar,
+  Alert,
+  Stack,
+  GlobalStyles,
+  Link,
+  useTheme,
+  useMediaQuery,
+} from "@mui/material";
+
+// MUI Icons replacement for Lucide
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import GroupIcon from "@mui/icons-material/Group"; // Replaces Users
+import LaunchIcon from "@mui/icons-material/Launch"; // Replaces ExternalLink
+import TimelineIcon from "@mui/icons-material/Timeline"; // Replaces Activity
+
 import { useMultisig } from "./useMultisig";
 // Import the new components here if they are in separate files
 import { MultisigSetup } from "./MultisigSetup";
@@ -13,154 +29,470 @@ import { SignatureBroadcaster } from "./SignatureBroadcaster";
 
 const EXPLORER_URL = "https://explorer.testnet.creatachain.com/txs";
 
-// Reusing your Btn in App or moving it to separate file
+// --- Custom Styles for Animation ---
+const globalKeyframes = (
+  <GlobalStyles
+    styles={{
+      "@keyframes blob": {
+        "0%": { transform: "translate(0px, 0px) scale(1)" },
+        "33%": { transform: "translate(30px, -50px) scale(1.1)" },
+        "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
+        "100%": { transform: "translate(0px, 0px) scale(1)" },
+      },
+      ".animate-blob": {
+        animation: "blob 7s infinite",
+      },
+      ".animation-delay-2000": {
+        animationDelay: "2s",
+      },
+      ".animation-delay-4000": {
+        animationDelay: "4s",
+      },
+      // Custom Scrollbar to match original feel if needed
+      "::-webkit-scrollbar": {
+        width: "8px",
+      },
+      "::-webkit-scrollbar-track": {
+        background: "#f1f5f9",
+      },
+      "::-webkit-scrollbar-thumb": {
+        background: "#cbd5e1",
+        borderRadius: "4px",
+      },
+      "::-webkit-scrollbar-thumb:hover": {
+        background: "#94a3b8",
+      },
+    }}
+  />
+);
+
+// --- Reusable Button Component (MUI Version) ---
 const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
-  const getColors = () => {
+  const getGradient = () => {
     switch (color) {
       case "brand":
-        return "bg-gradient-to-r from-[#007FC1] to-[#006096] hover:from-[#00B8EC] hover:to-[#007FC1] text-white shadow-[#007FC1]/20";
+        // from-[#007FC1] to-[#006096]
+        return "linear-gradient(to right, #007FC1, #006096)";
       case "green":
-        return "bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white shadow-emerald-500/20";
+        // from-emerald-600 to-emerald-700
+        return "linear-gradient(to right, #059669, #047857)";
       case "red":
-        return "bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white shadow-red-500/20";
+        // from-red-600 to-red-700
+        return "linear-gradient(to right, #dc2626, #b91c1c)";
       case "orange":
-        return "bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white shadow-orange-500/20";
+        // from-orange-500 to-orange-600
+        return "linear-gradient(to right, #f97316, #ea580c)";
       default:
-        return "bg-slate-200 hover:bg-slate-300 text-slate-700";
+        return null;
     }
   };
+
+  const getHoverGradient = () => {
+    switch (color) {
+      case "brand":
+        return "linear-gradient(to right, #00B8EC, #007FC1)";
+      case "green":
+        return "linear-gradient(to right, #10b981, #059669)";
+      case "red":
+        return "linear-gradient(to right, #ef4444, #dc2626)";
+      case "orange":
+        return "linear-gradient(to right, #fb923c, #f97316)";
+      default:
+        return null;
+    }
+  };
+
+  const isDefault = color === "default";
+
   return (
-    <button
+    <Button
       onClick={onClick}
       disabled={disabled}
-      className={`w-full py-3 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center mb-2 gap-2 shadow-lg hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] font-medium ${getColors()}`}
+      fullWidth
+      variant="contained"
+      disableElevation
+      startIcon={Icon ? <Icon style={{ fontSize: 20 }} /> : null}
+      sx={{
+        py: 1.5,
+        mb: 1,
+        borderRadius: 2, // rounded-lg
+        textTransform: "none",
+        fontSize: "1rem", // font-medium equivalent
+        fontWeight: 500,
+        transition: "all 0.3s ease",
+        background: isDefault ? "#e2e8f0" : getGradient(),
+        color: isDefault ? "#334155" : "white",
+        boxShadow: isDefault
+          ? "none"
+          : `0 4px 6px -1px ${
+              color === "brand" ? "rgba(0, 127, 193, 0.2)" : "rgba(0,0,0,0.1)"
+            }`,
+        "&:hover": {
+          background: isDefault ? "#cbd5e1" : getHoverGradient(),
+          transform: "scale(1.01)",
+          boxShadow: isDefault
+            ? "none"
+            : `0 10px 15px -3px ${
+                color === "brand" ? "rgba(0, 127, 193, 0.3)" : "rgba(0,0,0,0.2)"
+              }`,
+        },
+        "&:active": {
+          transform: "scale(0.99)",
+        },
+        "&.Mui-disabled": {
+          opacity: 0.5,
+          color: "white",
+          cursor: "not-allowed",
+          background: isDefault ? "#e2e8f0" : getGradient(),
+        },
+      }}
     >
-      {Icon && <Icon className="w-5 h-5" />}
       {children}
-    </button>
+    </Button>
   );
 };
 
 export default function CreataMultiSignTx() {
-  // Destructure hook
   const hookData = useMultisig();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  // Destructure for Header usage specifically
+  // Destructure hook
   const {
     status,
     threshold,
     totalSigners,
     toast,
+    setToast, // Assuming hook exposes this, or we rely on hook timeout
     showConfetti,
     multisigAddr,
     unsignedTx,
   } = hookData;
 
+  // Handle toast close manually if user clicks X
+  const handleCloseToast = (event, reason) => {
+    if (reason === "clickaway") return;
+    if (hookData.setToast) hookData.setToast(null);
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 relative overflow-hidden text-slate-900 font-sans selection:bg-[#00B8EC] selection:text-white">
-      {/* Toast */}
-      {toast && (
-        <div
-          className={`fixed top-20 right-4 z-50 p-4 rounded-xl shadow-2xl backdrop-blur-xl border border-white/20 min-w-[300px] animate-toast-in ${
-            toast.type === "error"
-              ? "bg-red-50 text-red-900 border-red-200"
-              : "bg-emerald-50 text-emerald-900 border-emerald-200"
-          }`}
-        >
-          <p className="font-medium flex items-center gap-2">
-            {toast.type === "error" ? (
-              <AlertCircle className="w-5 h-5 text-red-600" />
-            ) : (
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-            )}
-            {toast.message}
-          </p>
-        </div>
-      )}
+    <Box
+      sx={{
+        minHeight: "100vh",
+        bgcolor: "#f8fafc", // bg-slate-50
+        position: "relative",
+        overflow: "hidden",
+        fontFamily: "sans-serif",
+        color: "#0f172a", // text-slate-900
+        "&::selection": {
+          backgroundColor: "#00B8EC",
+          color: "white",
+        },
+      }}
+    >
+      {globalKeyframes}
+
+      {/* Confetti Overlay */}
       {showConfetti && (
-        <div className="fixed inset-0 pointer-events-none z-40 bg-transparent" />
+        <Box
+          sx={{
+            position: "fixed",
+            inset: 0,
+            pointerEvents: "none",
+            zIndex: 40,
+            bgcolor: "transparent",
+          }}
+        />
       )}
+
+      {/* Toast Notification */}
+      <Snackbar
+        open={!!toast}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        autoHideDuration={6000} // Fallback if hook doesn't clear it
+        onClose={handleCloseToast}
+        sx={{ top: { xs: 20, sm: 80 } }} // Custom top spacing
+      >
+        <Alert
+          onClose={handleCloseToast}
+          severity={toast?.type === "error" ? "error" : "success"}
+          iconMapping={{
+            error: <ErrorOutlineIcon fontSize="inherit" />,
+            success: <CheckCircleOutlineIcon fontSize="inherit" />,
+          }}
+          sx={{
+            width: "100%",
+            minWidth: 300,
+            borderRadius: 3,
+            boxShadow: 6,
+            backdropFilter: "blur(16px)",
+            border: "1px solid",
+            borderColor:
+              toast?.type === "error"
+                ? "rgba(220, 38, 38, 0.2)"
+                : "rgba(5, 150, 105, 0.2)",
+            bgcolor:
+              toast?.type === "error"
+                ? "#fef2f2" // red-50
+                : "#ecfdf5", // emerald-50
+            color:
+              toast?.type === "error"
+                ? "#7f1d1d" // red-900
+                : "#064e3b", // emerald-900
+            "& .MuiAlert-icon": {
+              color:
+                toast?.type === "error"
+                  ? "#dc2626" // red-600
+                  : "#059669", // emerald-600
+            },
+          }}
+        >
+          <Typography variant="body2" fontWeight={500}>
+            {toast?.message}
+          </Typography>
+        </Alert>
+      </Snackbar>
 
       {/* Background Blobs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-96 h-96 bg-[#007FC1] rounded-full mix-blend-multiply filter blur-3xl opacity-5 animate-blob"></div>
-        <div className="absolute top-40 right-10 w-96 h-96 bg-[#00B8EC] rounded-full mix-blend-multiply filter blur-3xl opacity-5 animate-blob animation-delay-2000"></div>
-      </div>
+      <Box
+        sx={{
+          position: "absolute",
+          inset: 0,
+          overflow: "hidden",
+          pointerEvents: "none",
+        }}
+      >
+        {[
+          {
+            color: "#007FC1",
+            top: 80,
+            left: 40,
+            delay: "0s",
+            cls: "animate-blob",
+          },
+          {
+            color: "#00B8EC",
+            top: 160,
+            right: 40,
+            delay: "2s",
+            cls: "animate-blob animation-delay-2000",
+          },
+        ].map((blob, idx) => (
+          <Box
+            key={idx}
+            className={blob.cls}
+            sx={{
+              position: "absolute",
+              top: blob.top,
+              left: blob.left,
+              right: blob.right,
+              width: 384, // w-96
+              height: 384, // h-96
+              borderRadius: "50%",
+              bgcolor: blob.color,
+              mixBlendMode: "multiply",
+              filter: "blur(64px)", // blur-3xl
+              opacity: 0.05,
+            }}
+          />
+        ))}
+      </Box>
 
-      <div className="max-w-5xl mx-auto relative z-10 p-4 sm:p-8">
-        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-slate-200">
+      {/* Main Content */}
+      <Container
+        maxWidth="lg"
+        sx={{
+          position: "relative",
+          zIndex: 10,
+          py: { xs: 4, sm: 8 },
+        }}
+      >
+        <Paper
+          elevation={4}
+          sx={{
+            p: { xs: 3, sm: 4 },
+            borderRadius: 4, // rounded-2xl
+            bgcolor: "white",
+            border: "1px solid",
+            borderColor: "#e2e8f0", // slate-200
+          }}
+        >
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-gradient-to-br from-[#007FC1] to-[#00B8EC] rounded-xl shadow-lg shadow-blue-500/20 text-white">
-                <Users className="w-8 h-8" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            justifyContent="space-between"
+            alignItems={{ xs: "flex-start", md: "center" }}
+            spacing={2}
+            mb={4}
+          >
+            {/* Title Section */}
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Box
+                sx={{
+                  p: 1.5,
+                  borderRadius: 3,
+                  background:
+                    "linear-gradient(to bottom right, #007FC1, #00B8EC)",
+                  boxShadow: "0 10px 15px -3px rgba(59, 130, 246, 0.2)",
+                  color: "white",
+                  display: "flex",
+                }}
+              >
+                <GroupIcon sx={{ fontSize: 32 }} />
+              </Box>
+              <Box>
+                <Stack direction="row" alignItems="center" spacing={1} mb={0.5}>
+                  <Typography
+                    variant="h5"
+                    component="h1"
+                    sx={{
+                      fontWeight: 700,
+                      color: "#0f172a",
+                      letterSpacing: "-0.025em",
+                    }}
+                  >
                     CREATACHAIN
-                  </h1>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-widest bg-[#00B8EC]/10 text-[#007FC1] border border-[#00B8EC]/20 uppercase">
-                    ZENITH
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <span className="font-medium">Multisig Manager</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600 border border-slate-200">
+                  </Typography>
+                  <Chip
+                    label="ZENITH"
+                    size="small"
+                    sx={{
+                      height: 20,
+                      fontSize: "0.625rem",
+                      fontWeight: 700,
+                      letterSpacing: "0.1em",
+                      bgcolor: "rgba(0, 184, 236, 0.1)",
+                      color: "#007FC1",
+                      border: "1px solid rgba(0, 184, 236, 0.2)",
+                      borderRadius: 1,
+                    }}
+                  />
+                </Stack>
+                <Stack direction="row" alignItems="center" spacing={1}>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: "#64748b", fontWeight: 500 }}
+                  >
+                    Multisig Manager
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: "#cbd5e1" }}>
+                    •
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: "monospace",
+                      bgcolor: "#f1f5f9",
+                      px: 1,
+                      py: 0.25,
+                      borderRadius: 1,
+                      color: "#475569",
+                      border: "1px solid #e2e8f0",
+                    }}
+                  >
                     {threshold}-of-{totalSigners} Config
-                  </span>
-                </div>
-              </div>
-            </div>
+                  </Typography>
+                </Stack>
+              </Box>
+            </Stack>
 
             {/* Status Bar */}
-            <div
-              className={`px-4 py-3 rounded-xl border transition-all duration-300 ${
-                status.txHash
-                  ? "bg-emerald-50 border-emerald-200"
-                  : "bg-blue-50 border-blue-100"
-              }`}
+            <Box
+              sx={{
+                px: 2,
+                py: 1.5,
+                borderRadius: 3,
+                border: "1px solid",
+                transition: "all 0.3s",
+                bgcolor: status.txHash ? "#ecfdf5" : "#eff6ff", // emerald-50 : blue-50
+                borderColor: status.txHash ? "#a7f3d0" : "#dbeafe", // emerald-200 : blue-100
+                maxWidth: 300,
+              }}
             >
               {status.txHash ? (
-                <div className="flex flex-col text-sm">
-                  <div className="flex items-center gap-2 mb-1 text-emerald-900">
-                    <span className="font-bold">✓ Success!</span>
-                    <span className="bg-white/50 px-2 rounded text-xs font-mono border border-emerald-100">
+                <Stack>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={1}
+                    mb={0.5}
+                  >
+                    <Typography
+                      variant="body2"
+                      fontWeight={700}
+                      color="#064e3b"
+                    >
+                      ✓ Success!
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontFamily: "monospace",
+                        bgcolor: "rgba(255,255,255,0.5)",
+                        px: 0.5,
+                        borderRadius: 0.5,
+                        border: "1px solid #d1fae5",
+                      }}
+                    >
                       Block: {status.height}
-                    </span>
-                  </div>
-                  <a
+                    </Typography>
+                  </Stack>
+                  <Link
                     href={`${EXPLORER_URL}/${status.txHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 hover:text-[#007FC1] text-slate-600 underline decoration-dotted transition-colors"
+                    underline="none"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.5,
+                      fontSize: "0.875rem",
+                      color: "#475569",
+                      "&:hover": {
+                        color: "#007FC1",
+                        textDecoration: "underline",
+                      },
+                    }}
                   >
                     <span>
                       Tx: {status.txHash.slice(0, 10)}...
                       {status.txHash.slice(-4)}
                     </span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
+                    <LaunchIcon sx={{ fontSize: 12 }} />
+                  </Link>
+                </Stack>
               ) : (
-                <p className="text-sm text-slate-700 truncate max-w-[300px] flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#007FC1]" />
+                <Typography
+                  variant="body2"
+                  color="#334155"
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <TimelineIcon sx={{ fontSize: 16, color: "#007FC1" }} />
                   {typeof status === "string" ? status : ""}
-                </p>
+                </Typography>
               )}
-            </div>
-          </div>
+            </Box>
+          </Stack>
 
-          <div className="space-y-6">
+          <Stack spacing={3}>
+            {/* Step 1: Config & Participants */}
             <MultisigSetup {...hookData} Btn={Btn} />
 
+            {/* Step 2: Transaction Generation */}
             {multisigAddr && <TransactionCreator {...hookData} Btn={Btn} />}
 
+            {/* Step 3: Signature Broadcasting */}
             {unsignedTx && <SignatureBroadcaster {...hookData} Btn={Btn} />}
-          </div>
-        </div>
-      </div>
-    </div>
+          </Stack>
+        </Paper>
+      </Container>
+    </Box>
   );
 }
