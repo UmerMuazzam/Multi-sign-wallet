@@ -14,46 +14,39 @@ import {
   useMediaQuery,
 } from "@mui/material";
 
-// MUI Icons replacement for Lucide
+// MUI Icons
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import GroupIcon from "@mui/icons-material/Group"; // Replaces Users
-import LaunchIcon from "@mui/icons-material/Launch"; // Replaces ExternalLink
-import TimelineIcon from "@mui/icons-material/Timeline"; // Replaces Activity
+import GroupIcon from "@mui/icons-material/Group";
+import LaunchIcon from "@mui/icons-material/Launch";
+import TimelineIcon from "@mui/icons-material/Timeline";
 
 import { useMultisig } from "./useMultisig";
-// Import the new components here if they are in separate files
+// Import the new components here
 import { MultisigSetup } from "./MultisigSetup";
 import { TransactionCreator } from "./TransactionCreator";
 import { SignatureBroadcaster } from "./SignatureBroadcaster";
 
 const EXPLORER_URL = "https://explorer.testnet.creatachain.com/txs";
 
-// --- Custom Styles for Animation ---
+// --- Theme Constants ---
+const THEME_COLORS = {
+  primary: "#013eb7",
+  title: "#212529",
+  textGray: "#6c757d", // Standard muted gray
+  bgGradient:
+    "conic-gradient(from 229deg, rgb(132, 166, 251) 0%, rgb(238, 247, 255) 17%, rgb(245, 243, 255) 47%, rgb(210, 212, 255) 53%, rgb(192, 215, 249) 100%)",
+};
+
+// --- Custom Styles for Scrollbar ---
 const globalKeyframes = (
   <GlobalStyles
     styles={{
-      "@keyframes blob": {
-        "0%": { transform: "translate(0px, 0px) scale(1)" },
-        "33%": { transform: "translate(30px, -50px) scale(1.1)" },
-        "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
-        "100%": { transform: "translate(0px, 0px) scale(1)" },
-      },
-      ".animate-blob": {
-        animation: "blob 7s infinite",
-      },
-      ".animation-delay-2000": {
-        animationDelay: "2s",
-      },
-      ".animation-delay-4000": {
-        animationDelay: "4s",
-      },
-      // Custom Scrollbar to match original feel if needed
       "::-webkit-scrollbar": {
         width: "8px",
       },
       "::-webkit-scrollbar-track": {
-        background: "#f1f5f9",
+        background: "transparent",
       },
       "::-webkit-scrollbar-thumb": {
         background: "#cbd5e1",
@@ -66,39 +59,35 @@ const globalKeyframes = (
   />
 );
 
-// --- Reusable Button Component (MUI Version) ---
+// --- Updated Button Component ---
 const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
-  const getGradient = () => {
+  const getBgColor = () => {
     switch (color) {
       case "brand":
-        // from-[#007FC1] to-[#006096]
-        return "linear-gradient(to right, #007FC1, #006096)";
+        return THEME_COLORS.primary; // #013eb7
       case "green":
-        // from-emerald-600 to-emerald-700
-        return "linear-gradient(to right, #059669, #047857)";
+        return "#059669";
       case "red":
-        // from-red-600 to-red-700
-        return "linear-gradient(to right, #dc2626, #b91c1c)";
+        return "#dc2626";
       case "orange":
-        // from-orange-500 to-orange-600
-        return "linear-gradient(to right, #f97316, #ea580c)";
+        return "#ea580c";
       default:
-        return null;
+        return "#e2e8f0";
     }
   };
 
-  const getHoverGradient = () => {
+  const getHoverColor = () => {
     switch (color) {
       case "brand":
-        return "linear-gradient(to right, #00B8EC, #007FC1)";
+        return "#002f8a"; // Darker shade of #013eb7
       case "green":
-        return "linear-gradient(to right, #10b981, #059669)";
+        return "#047857";
       case "red":
-        return "linear-gradient(to right, #ef4444, #dc2626)";
+        return "#b91c1c";
       case "orange":
-        return "linear-gradient(to right, #fb923c, #f97316)";
+        return "#c2410c";
       default:
-        return null;
+        return "#cbd5e1";
     }
   };
 
@@ -115,35 +104,22 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
       sx={{
         py: 1.5,
         mb: 1,
-        borderRadius: 2, // rounded-lg
+        borderRadius: "12px", // Slightly rounded buttons inside the card
         textTransform: "none",
-        fontSize: "1rem", // font-medium equivalent
-        fontWeight: 500,
+        fontSize: "1rem",
+        fontWeight: 600,
         transition: "all 0.3s ease",
-        background: isDefault ? "#e2e8f0" : getGradient(),
+        background: getBgColor(),
         color: isDefault ? "#334155" : "white",
-        boxShadow: isDefault
-          ? "none"
-          : `0 4px 6px -1px ${
-              color === "brand" ? "rgba(0, 127, 193, 0.2)" : "rgba(0,0,0,0.1)"
-            }`,
+        boxShadow: isDefault ? "none" : "0px 4px 12px rgba(1, 62, 183, 0.2)", // Subtle shadow matching primary
         "&:hover": {
-          background: isDefault ? "#cbd5e1" : getHoverGradient(),
-          transform: "scale(1.01)",
-          boxShadow: isDefault
-            ? "none"
-            : `0 10px 15px -3px ${
-                color === "brand" ? "rgba(0, 127, 193, 0.3)" : "rgba(0,0,0,0.2)"
-              }`,
-        },
-        "&:active": {
-          transform: "scale(0.99)",
+          background: getHoverColor(),
+          boxShadow: isDefault ? "none" : "0px 6px 16px rgba(1, 62, 183, 0.3)",
         },
         "&.Mui-disabled": {
-          opacity: 0.5,
+          opacity: 0.6,
           color: "white",
-          cursor: "not-allowed",
-          background: isDefault ? "#e2e8f0" : getGradient(),
+          background: getBgColor(),
         },
       }}
     >
@@ -155,7 +131,6 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
 export default function CreataMultiSignTx() {
   const hookData = useMultisig();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   // Destructure hook
   const {
@@ -163,13 +138,12 @@ export default function CreataMultiSignTx() {
     threshold,
     totalSigners,
     toast,
-    setToast, // Assuming hook exposes this, or we rely on hook timeout
+    setToast,
     showConfetti,
     multisigAddr,
     unsignedTx,
   } = hookData;
 
-  // Handle toast close manually if user clicks X
   const handleCloseToast = (event, reason) => {
     if (reason === "clickaway") return;
     if (hookData.setToast) hookData.setToast(null);
@@ -179,18 +153,27 @@ export default function CreataMultiSignTx() {
     <Box
       sx={{
         minHeight: "100vh",
-        bgcolor: "#f8fafc", // bg-slate-50
         position: "relative",
         overflow: "hidden",
         fontFamily: "sans-serif",
-        color: "#0f172a", // text-slate-900
-        "&::selection": {
-          backgroundColor: "#00B8EC",
-          color: "white",
-        },
       }}
     >
       {globalKeyframes}
+
+      {/* --- New Background Implementation --- */}
+      <Box
+        sx={{
+          position: "fixed",
+          top: "-50%",
+          left: "-50%",
+          right: "-50%",
+          bottom: "-50%",
+          background: THEME_COLORS.bgGradient,
+          filter: "blur(200px)",
+          zIndex: -1,
+          transform: "translate3d(0,0,0)", // Hardware acceleration hint
+        }}
+      />
 
       {/* Confetti Overlay */}
       {showConfetti && (
@@ -209,9 +192,9 @@ export default function CreataMultiSignTx() {
       <Snackbar
         open={!!toast}
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
-        autoHideDuration={6000} // Fallback if hook doesn't clear it
+        autoHideDuration={6000}
         onClose={handleCloseToast}
-        sx={{ top: { xs: 20, sm: 80 } }} // Custom top spacing
+        sx={{ top: { xs: 20, sm: 80 } }}
       >
         <Alert
           onClose={handleCloseToast}
@@ -222,81 +205,21 @@ export default function CreataMultiSignTx() {
           }}
           sx={{
             width: "100%",
-            minWidth: 300,
             borderRadius: 3,
-            boxShadow: 6,
-            backdropFilter: "blur(16px)",
-            border: "1px solid",
-            borderColor:
-              toast?.type === "error"
-                ? "rgba(220, 38, 38, 0.2)"
-                : "rgba(5, 150, 105, 0.2)",
-            bgcolor:
-              toast?.type === "error"
-                ? "#fef2f2" // red-50
-                : "#ecfdf5", // emerald-50
-            color:
-              toast?.type === "error"
-                ? "#7f1d1d" // red-900
-                : "#064e3b", // emerald-900
+            boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
+            backgroundColor: "rgba(255, 255, 255, 0.9)",
+            backdropFilter: "blur(10px)",
+            color: toast?.type === "error" ? "#d32f2f" : "#2e7d32",
             "& .MuiAlert-icon": {
-              color:
-                toast?.type === "error"
-                  ? "#dc2626" // red-600
-                  : "#059669", // emerald-600
+              color: toast?.type === "error" ? "#d32f2f" : "#2e7d32",
             },
           }}
         >
-          <Typography variant="body2" fontWeight={500}>
+          <Typography variant="body2" fontWeight={600}>
             {toast?.message}
           </Typography>
         </Alert>
       </Snackbar>
-
-      {/* Background Blobs */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          overflow: "hidden",
-          pointerEvents: "none",
-        }}
-      >
-        {[
-          {
-            color: "#007FC1",
-            top: 80,
-            left: 40,
-            delay: "0s",
-            cls: "animate-blob",
-          },
-          {
-            color: "#00B8EC",
-            top: 160,
-            right: 40,
-            delay: "2s",
-            cls: "animate-blob animation-delay-2000",
-          },
-        ].map((blob, idx) => (
-          <Box
-            key={idx}
-            className={blob.cls}
-            sx={{
-              position: "absolute",
-              top: blob.top,
-              left: blob.left,
-              right: blob.right,
-              width: 384, // w-96
-              height: 384, // h-96
-              borderRadius: "50%",
-              bgcolor: blob.color,
-              mixBlendMode: "multiply",
-              filter: "blur(64px)", // blur-3xl
-              opacity: 0.05,
-            }}
-          />
-        ))}
-      </Box>
 
       {/* Main Content */}
       <Container
@@ -305,16 +228,22 @@ export default function CreataMultiSignTx() {
           position: "relative",
           zIndex: 10,
           py: { xs: 4, sm: 8 },
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "100vh",
         }}
       >
         <Paper
-          elevation={4}
+          elevation={0}
           sx={{
-            p: { xs: 3, sm: 4 },
-            borderRadius: 4, // rounded-2xl
-            bgcolor: "white",
-            border: "1px solid",
-            borderColor: "#e2e8f0", // slate-200
+            p: { xs: 3, sm: 5 },
+            width: "100%",
+            borderRadius: "24px", // Requested Border Radius
+            bgcolor: "rgba(255, 255, 255, 0.6)", // Slight translucency
+            backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
+            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
+            border: "1px solid rgba(255, 255, 255, 0.8)",
           }}
         >
           {/* Header */}
@@ -323,32 +252,36 @@ export default function CreataMultiSignTx() {
             justifyContent="space-between"
             alignItems={{ xs: "flex-start", md: "center" }}
             spacing={2}
-            mb={4}
+            mb={5}
           >
             {/* Title Section */}
-            <Stack direction="row" alignItems="center" spacing={2}>
+            <Stack direction="row" alignItems="center" spacing={2.5}>
               <Box
                 sx={{
                   p: 1.5,
-                  borderRadius: 3,
-                  background:
-                    "linear-gradient(to bottom right, #007FC1, #00B8EC)",
-                  boxShadow: "0 10px 15px -3px rgba(59, 130, 246, 0.2)",
-                  color: "white",
+                  borderRadius: "16px",
+                  bgcolor: "white",
+                  color: THEME_COLORS.primary,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
                   display: "flex",
+                  border: "1px solid #f0f0f0",
                 }}
               >
                 <GroupIcon sx={{ fontSize: 32 }} />
               </Box>
               <Box>
-                <Stack direction="row" alignItems="center" spacing={1} mb={0.5}>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  spacing={1.5}
+                  mb={0.5}
+                >
                   <Typography
                     variant="h5"
                     component="h1"
                     sx={{
                       fontWeight: 700,
-                      color: "#0f172a",
-                      letterSpacing: "-0.025em",
+                      color: THEME_COLORS.title, // #212529
                     }}
                   >
                     CREATACHAIN
@@ -357,37 +290,36 @@ export default function CreataMultiSignTx() {
                     label="ZENITH"
                     size="small"
                     sx={{
-                      height: 20,
-                      fontSize: "0.625rem",
+                      height: 22,
+                      fontSize: "0.65rem",
                       fontWeight: 700,
-                      letterSpacing: "0.1em",
-                      bgcolor: "rgba(0, 184, 236, 0.1)",
-                      color: "#007FC1",
-                      border: "1px solid rgba(0, 184, 236, 0.2)",
-                      borderRadius: 1,
+                      letterSpacing: "0.05em",
+                      bgcolor: "rgba(1, 62, 183, 0.1)",
+                      color: THEME_COLORS.primary,
+                      borderRadius: "6px",
                     }}
                   />
                 </Stack>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
                     variant="body2"
-                    sx={{ color: "#64748b", fontWeight: 500 }}
+                    sx={{ color: THEME_COLORS.textGray, fontWeight: 500 }}
                   >
                     Multisig Manager
                   </Typography>
-                  <Typography variant="body2" sx={{ color: "#cbd5e1" }}>
-                    •
-                  </Typography>
+                  <Box
+                    sx={{
+                      width: 4,
+                      height: 4,
+                      borderRadius: "50%",
+                      bgcolor: "#cbd5e1",
+                    }}
+                  />
                   <Typography
                     variant="caption"
                     sx={{
-                      fontFamily: "monospace",
-                      bgcolor: "#f1f5f9",
-                      px: 1,
-                      py: 0.25,
-                      borderRadius: 1,
-                      color: "#475569",
-                      border: "1px solid #e2e8f0",
+                      color: THEME_COLORS.textGray,
+                      fontWeight: 500,
                     }}
                   >
                     {threshold}-of-{totalSigners} Config
@@ -399,42 +331,27 @@ export default function CreataMultiSignTx() {
             {/* Status Bar */}
             <Box
               sx={{
-                px: 2,
-                py: 1.5,
-                borderRadius: 3,
+                px: 2.5,
+                py: 1,
+                borderRadius: "50px", // Pill shape
                 border: "1px solid",
-                transition: "all 0.3s",
-                bgcolor: status.txHash ? "#ecfdf5" : "#eff6ff", // emerald-50 : blue-50
-                borderColor: status.txHash ? "#a7f3d0" : "#dbeafe", // emerald-200 : blue-100
-                maxWidth: 300,
+                bgcolor: "white",
+                borderColor: status.txHash ? "#a7f3d0" : "#e2e8f0",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
               }}
             >
               {status.txHash ? (
-                <Stack>
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    spacing={1}
-                    mb={0.5}
-                  >
+                <Stack direction="row" alignItems="center" spacing={2}>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <CheckCircleOutlineIcon
+                      sx={{ fontSize: 18, color: "#059669" }}
+                    />
                     <Typography
                       variant="body2"
-                      fontWeight={700}
-                      color="#064e3b"
+                      fontWeight={600}
+                      color="#059669"
                     >
-                      ✓ Success!
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        fontFamily: "monospace",
-                        bgcolor: "rgba(255,255,255,0.5)",
-                        px: 0.5,
-                        borderRadius: 0.5,
-                        border: "1px solid #d1fae5",
-                      }}
-                    >
-                      Block: {status.height}
+                      Success
                     </Typography>
                   </Stack>
                   <Link
@@ -447,41 +364,33 @@ export default function CreataMultiSignTx() {
                       alignItems: "center",
                       gap: 0.5,
                       fontSize: "0.875rem",
-                      color: "#475569",
-                      "&:hover": {
-                        color: "#007FC1",
-                        textDecoration: "underline",
-                      },
+                      color: THEME_COLORS.textGray,
+                      "&:hover": { color: THEME_COLORS.primary },
                     }}
                   >
-                    <span>
-                      Tx: {status.txHash.slice(0, 10)}...
-                      {status.txHash.slice(-4)}
-                    </span>
-                    <LaunchIcon sx={{ fontSize: 12 }} />
+                    View Tx <LaunchIcon sx={{ fontSize: 14 }} />
                   </Link>
                 </Stack>
               ) : (
                 <Typography
                   variant="body2"
-                  color="#334155"
+                  color={THEME_COLORS.textGray}
                   sx={{
                     display: "flex",
                     alignItems: "center",
                     gap: 1,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
                   }}
                 >
-                  <TimelineIcon sx={{ fontSize: 16, color: "#007FC1" }} />
-                  {typeof status === "string" ? status : ""}
+                  <TimelineIcon
+                    sx={{ fontSize: 18, color: THEME_COLORS.primary }}
+                  />
+                  {typeof status === "string" ? status : "Ready"}
                 </Typography>
               )}
             </Box>
           </Stack>
 
-          <Stack spacing={3}>
+          <Stack spacing={4}>
             {/* Step 1: Config & Participants */}
             <MultisigSetup {...hookData} Btn={Btn} />
 

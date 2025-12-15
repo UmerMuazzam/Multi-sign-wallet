@@ -1,4 +1,3 @@
- 
 import {
   Box,
   Typography,
@@ -9,11 +8,24 @@ import {
 } from "@mui/material";
 
 // MUI Icons
-import FileUploadIcon from "@mui/icons-material/FileUpload"; // Replaces Upload (Header)
-import CloudUploadIcon from "@mui/icons-material/CloudUpload"; // Replaces Upload (Dropzone)
+import FileUploadIcon from "@mui/icons-material/FileUpload";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CloseIcon from "@mui/icons-material/Close"; // Replaces X
+import CloseIcon from "@mui/icons-material/Close";
 import SendIcon from "@mui/icons-material/Send";
+
+// --- Theme Constants ---
+const THEME_COLORS = {
+  primary: "#013eb7",
+  primaryLight: "rgba(1, 62, 183, 0.08)",
+  primaryHover: "rgba(1, 62, 183, 0.04)",
+  title: "#212529",
+  textGray: "#6c757d",
+  border: "#e9ecef",
+  successBg: "#ecfdf5",
+  successText: "#047857",
+  successBorder: "#a7f3d0",
+};
 
 export const SignatureBroadcaster = ({
   signedTxs,
@@ -29,10 +41,11 @@ export const SignatureBroadcaster = ({
   return (
     <Box
       sx={{
-        border: "1px solid #fed7aa", // orange-200
-        borderRadius: 4, // rounded-2xl
-        p: 3, // p-6
-        bgcolor: "#fff7ed", // orange-50
+        border: `1px solid ${THEME_COLORS.border}`,
+        borderRadius: "24px", // Requested Border Radius
+        p: { xs: 3, sm: 4 },
+        bgcolor: "white",
+        boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "fadeIn 0.5s ease-out",
         "@keyframes fadeIn": {
           from: { opacity: 0, transform: "translateY(10px)" },
@@ -45,11 +58,21 @@ export const SignatureBroadcaster = ({
         direction="row"
         justifyContent="space-between"
         alignItems="center"
-        mb={3}
+        mb={4}
       >
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <FileUploadIcon sx={{ color: "#f97316", fontSize: 22 }} /> {/* orange-500 */}
-          <Typography variant="h6" fontWeight={600} color="#7c2d12"> {/* orange-900 */}
+        <Stack direction="row" alignItems="center" spacing={1.5}>
+          <Box
+            sx={{
+              p: 1,
+              borderRadius: "10px",
+              bgcolor: THEME_COLORS.primaryLight,
+              color: THEME_COLORS.primary,
+              display: "flex",
+            }}
+          >
+            <FileUploadIcon fontSize="small" />
+          </Box>
+          <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
             Signatures
           </Typography>
         </Stack>
@@ -60,18 +83,20 @@ export const SignatureBroadcaster = ({
           sx={{
             fontWeight: 700,
             fontSize: "0.75rem",
-            height: 24,
+            height: 26,
+            borderRadius: "8px",
             border: "1px solid",
+            transition: "all 0.3s ease",
             ...(isComplete
               ? {
-                  bgcolor: "#d1fae5", // emerald-100
-                  color: "#047857", // emerald-700
-                  borderColor: "#a7f3d0", // emerald-200
+                  bgcolor: THEME_COLORS.successBg,
+                  color: THEME_COLORS.successText,
+                  borderColor: THEME_COLORS.successBorder,
                 }
               : {
                   bgcolor: "white",
-                  color: "#ea580c", // orange-600
-                  borderColor: "#fed7aa", // orange-200
+                  color: THEME_COLORS.primary,
+                  borderColor: "rgba(1, 62, 183, 0.3)",
                 }),
           }}
         />
@@ -83,13 +108,15 @@ export const SignatureBroadcaster = ({
         sx={{
           display: "block",
           width: "100%",
-          mb: 3,
+          mb: 4,
           cursor: "pointer",
           "&:hover .upload-paper": {
-            bgcolor: "#fff7ed", // orange-50
+            bgcolor: THEME_COLORS.primaryHover,
+            borderColor: THEME_COLORS.primary,
           },
           "&:hover .upload-icon": {
             transform: "scale(1.1)",
+            color: THEME_COLORS.primary,
           },
         }}
       >
@@ -97,26 +124,28 @@ export const SignatureBroadcaster = ({
           className="upload-paper"
           elevation={0}
           sx={{
-            border: "2px dashed #fdba74", // orange-300
-            borderRadius: 3, // rounded-xl
-            p: 3,
+            border: "2px dashed #cbd5e1",
+            borderRadius: "16px", // Consistent inner radius
+            p: 4,
             textAlign: "center",
-            bgcolor: "white",
-            transition: "all 0.2s",
+            bgcolor: "#f8fafc",
+            transition: "all 0.3s ease",
           }}
         >
           <CloudUploadIcon
             className="upload-icon"
             sx={{
-              fontSize: 32,
-              color: "#fb923c", // orange-400
-              opacity: 0.8,
-              mb: 1,
-              transition: "transform 0.2s",
+              fontSize: 40,
+              color: "#94a3b8",
+              mb: 1.5,
+              transition: "all 0.3s ease",
             }}
           />
-          <Typography variant="body2" fontWeight={500} color="#475569"> {/* slate-600 */}
+          <Typography variant="body2" fontWeight={600} color={THEME_COLORS.title}>
             Click to upload signature JSON files
+          </Typography>
+          <Typography variant="caption" color={THEME_COLORS.textGray}>
+            Supports multiple file selection
           </Typography>
         </Paper>
         <input
@@ -129,7 +158,7 @@ export const SignatureBroadcaster = ({
       </Box>
 
       {/* Signature List */}
-      <Stack spacing={1} mb={3}>
+      <Stack spacing={1.5} mb={4}>
         {signedTxs.map((sig, i) => (
           <Paper
             key={i}
@@ -138,28 +167,34 @@ export const SignatureBroadcaster = ({
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              p: 1.5,
+              p: 2,
               bgcolor: "white",
-              borderRadius: 2,
-              border: "1px solid #ffedd5", // orange-100
-              boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+              borderRadius: "16px",
+              border: `1px solid ${THEME_COLORS.border}`,
+              transition: "all 0.2s",
+              "&:hover": {
+                borderColor: THEME_COLORS.primary,
+                boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+              },
             }}
           >
             <Stack direction="row" alignItems="center" spacing={1.5}>
-              <CheckCircleIcon sx={{ color: "#10b981", fontSize: 20 }} /> {/* emerald-500 */}
+              <CheckCircleIcon sx={{ color: "#10b981", fontSize: 22 }} />
               <Typography
                 variant="caption"
                 fontFamily="monospace"
                 sx={{
-                  bgcolor: "#f1f5f9", // slate-100
-                  color: "#475569", // slate-600
-                  px: 1,
-                  py: 0.5,
-                  borderRadius: 1,
-                  maxWidth: 200,
+                  bgcolor: "#f1f5f9",
+                  color: "#334155",
+                  fontWeight: 500,
+                  px: 1.5,
+                  py: 0.75,
+                  borderRadius: "8px",
+                  maxWidth: { xs: 150, sm: 250 },
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
+                  border: "1px solid #e2e8f0",
                 }}
               >
                 {sig.signer}
@@ -173,12 +208,12 @@ export const SignatureBroadcaster = ({
               }
               size="small"
               sx={{
-                color: "#94a3b8", // slate-400
-                borderRadius: 2,
-                p: 0.75,
+                color: "#94a3b8",
+                borderRadius: "10px",
+                p: 1,
                 "&:hover": {
-                  color: "#ef4444", // red-500
-                  bgcolor: "#fef2f2", // red-50
+                  color: "#ef4444",
+                  bgcolor: "#fef2f2",
                 },
                 transition: "all 0.2s",
               }}
@@ -187,12 +222,22 @@ export const SignatureBroadcaster = ({
             </IconButton>
           </Paper>
         ))}
+        {signedTxs.length === 0 && (
+          <Typography
+            variant="body2"
+            color={THEME_COLORS.textGray}
+            textAlign="center"
+            sx={{ py: 2, fontStyle: "italic" }}
+          >
+            No signatures uploaded yet.
+          </Typography>
+        )}
       </Stack>
 
       <Btn
         onClick={broadcastTx}
         disabled={loading || signedTxs.length < threshold}
-        color="green"
+        color="brand" // Using Brand color (#013eb7) as primary action
         icon={SendIcon}
       >
         Broadcast Transaction

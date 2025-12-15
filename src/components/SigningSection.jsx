@@ -1,8 +1,16 @@
- 
 import { Box, Typography, Stack } from "@mui/material";
 
 // MUI Icons
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import BorderColorIcon from "@mui/icons-material/BorderColor"; // Icon for "Signing"
+
+// --- Theme Constants ---
+const THEME_COLORS = {
+  primary: "#013eb7",
+  primaryLight: "rgba(1, 62, 183, 0.08)",
+  title: "#212529",
+  border: "#e9ecef",
+};
 
 export const SigningSection = ({
   wallet,
@@ -18,10 +26,10 @@ export const SigningSection = ({
     <Box
       sx={{
         bgcolor: "white",
-        borderRadius: 4, // rounded-2xl
-        border: "1px solid #e2e8f0", // border-slate-200
-        p: 3, // p-6
-        boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)", // shadow-sm
+        borderRadius: "24px", // Requested Border Radius
+        border: `1px solid ${THEME_COLORS.border}`,
+        p: { xs: 3, sm: 4 },
+        boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
         "@keyframes slideIn": {
           from: { opacity: 0, transform: "translateY(10px)" },
@@ -30,12 +38,20 @@ export const SigningSection = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-        <CheckCircleIcon sx={{ color: "#059669", fontSize: 20 }} />{" "}
-        {/* text-emerald-600 */}
-        <Typography variant="h6" fontWeight={600} color="#0f172a">
-          {" "}
-          {/* text-slate-900 */}
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+        <Box
+          sx={{
+            p: 1,
+            borderRadius: "10px",
+            bgcolor: THEME_COLORS.primaryLight,
+            color: THEME_COLORS.primary,
+            display: "flex",
+          }}
+        >
+          {/* Using Pen icon for signing context, or stick to Check if preferred */}
+          <BorderColorIcon fontSize="small" />
+        </Box>
+        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
           Step 3: Sign Transaction
         </Typography>
       </Stack>
@@ -43,7 +59,7 @@ export const SigningSection = ({
       <Btn
         onClick={signTransaction}
         disabled={loading || signature}
-        color="green"
+        color="brand" // Using the #013eb7 brand color
         icon={CheckCircleIcon}
       >
         {signature ? "✓ Transaction Signed" : "Sign Transaction"}

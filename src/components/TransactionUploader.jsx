@@ -1,4 +1,3 @@
- 
 import {
   Box,
   Typography,
@@ -12,14 +11,29 @@ import {
 } from "@mui/material";
 
 // MUI Icons
-import DescriptionIcon from "@mui/icons-material/Description"; // Replaces FileText
-import CloudUploadIcon from "@mui/icons-material/CloudUpload"; // Replaces Upload
+import DescriptionIcon from "@mui/icons-material/Description";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import LockIcon from "@mui/icons-material/Lock";
-import LockOpenIcon from "@mui/icons-material/LockOpen"; // Replaces Unlock
-import VisibilityIcon from "@mui/icons-material/Visibility"; // Replaces Eye
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff"; // Replaces EyeOff
+import LockOpenIcon from "@mui/icons-material/LockOpen";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+
+// --- Theme Constants ---
+const THEME_COLORS = {
+  primary: "#013eb7",
+  primaryHover: "#002f8a",
+  primaryLight: "rgba(1, 62, 183, 0.08)",
+  primaryTint: "rgba(1, 62, 183, 0.04)",
+  title: "#212529",
+  textGray: "#6c757d",
+  border: "#e9ecef",
+  bgLight: "#f8f9fa",
+  successBg: "#ecfdf5",
+  successBorder: "#a7f3d0",
+  successText: "#065f46",
+};
 
 export const TransactionUploader = ({
   parsedTx,
@@ -40,15 +54,15 @@ export const TransactionUploader = ({
   // Reusable Input Style
   const inputSx = {
     "& .MuiOutlinedInput-root": {
-      borderRadius: 2,
+      borderRadius: "12px",
       bgcolor: "white",
-      fontSize: "0.875rem",
+      fontSize: "0.85rem",
       fontFamily: "monospace",
       "& fieldset": { borderColor: "#cbd5e1" },
       "&:hover fieldset": { borderColor: "#94a3b8" },
       "&.Mui-focused fieldset": {
-        borderColor: "#9333ea", // purple-600
-        borderWidth: 2,
+        borderColor: THEME_COLORS.primary,
+        borderWidth: 1.5,
       },
     },
   };
@@ -56,10 +70,11 @@ export const TransactionUploader = ({
   return (
     <Box
       sx={{
-        bgcolor: "#f8fafc", // bg-slate-50
-        p: 3,
-        borderRadius: 4,
-        border: "1px solid #e2e8f0",
+        bgcolor: "white",
+        p: { xs: 3, sm: 4 },
+        borderRadius: "24px", // Requested Border Radius
+        border: `1px solid ${THEME_COLORS.border}`,
+        boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
         "@keyframes slideIn": {
           from: { opacity: 0, transform: "translateY(10px)" },
@@ -68,10 +83,19 @@ export const TransactionUploader = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
-        <DescriptionIcon sx={{ color: "#9333ea", fontSize: 20 }} />{" "}
-        {/* text-purple-600 */}
-        <Typography variant="h6" fontWeight={600} color="#0f172a">
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+        <Box
+          sx={{
+            p: 1,
+            borderRadius: "10px",
+            bgcolor: THEME_COLORS.primaryLight,
+            color: THEME_COLORS.primary,
+            display: "flex",
+          }}
+        >
+          <DescriptionIcon fontSize="small" />
+        </Box>
+        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
           Step 2: Upload Unsigned Transaction
         </Typography>
       </Stack>
@@ -83,13 +107,15 @@ export const TransactionUploader = ({
             component="label"
             sx={{
               display: "block",
-              mb: 3,
+              mb: 4,
               cursor: "pointer",
               "&:hover .upload-paper": {
-                bgcolor: "#faf5ff", // purple-50
+                bgcolor: THEME_COLORS.primaryTint,
+                borderColor: THEME_COLORS.primary,
               },
               "&:hover .upload-icon": {
                 transform: "scale(1.1)",
+                color: THEME_COLORS.primary,
               },
             }}
           >
@@ -97,25 +123,32 @@ export const TransactionUploader = ({
               className="upload-paper"
               elevation={0}
               sx={{
-                border: "2px dashed #e9d5ff", // purple-200
-                borderRadius: 3,
-                p: 3,
+                border: "2px dashed #cbd5e1",
+                borderRadius: "16px",
+                p: 4,
                 textAlign: "center",
-                bgcolor: "white",
-                transition: "all 0.2s",
+                bgcolor: THEME_COLORS.bgLight,
+                transition: "all 0.3s ease",
               }}
             >
               <CloudUploadIcon
                 className="upload-icon"
                 sx={{
-                  fontSize: 32,
-                  color: "#c084fc", // purple-400
-                  mb: 1,
-                  transition: "transform 0.2s",
+                  fontSize: 40,
+                  color: "#94a3b8",
+                  mb: 1.5,
+                  transition: "all 0.3s ease",
                 }}
               />
-              <Typography variant="body2" fontWeight={500} color="#475569">
+              <Typography
+                variant="body2"
+                fontWeight={600}
+                color={THEME_COLORS.title}
+              >
                 Click to upload (JSON or .enc.json)
+              </Typography>
+              <Typography variant="caption" color={THEME_COLORS.textGray}>
+                Supports standard and encrypted transaction files
               </Typography>
             </Paper>
             <input
@@ -131,25 +164,22 @@ export const TransactionUploader = ({
             <Paper
               elevation={0}
               sx={{
-                mb: 3,
+                mb: 4,
                 p: 2.5,
-                bgcolor: "#fff7ed", // orange-50
-                border: "1px solid #fed7aa", // orange-200
-                borderRadius: 3,
+                bgcolor: "#fff7ed", // Keeping warning colors distinct but refined
+                border: "1px solid #fed7aa",
+                borderRadius: "16px",
                 animation: "fadeIn 0.3s",
               }}
             >
               <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <LockIcon sx={{ color: "#ea580c", fontSize: 18 }} />{" "}
-                {/* orange-600 */}
+                <LockIcon sx={{ color: "#ea580c", fontSize: 18 }} />
                 <Typography variant="body2" fontWeight={700} color="#9a3412">
-                  {" "}
-                  {/* orange-800 */}
                   Encrypted File Detected
                 </Typography>
               </Stack>
 
-              <Stack direction="row" spacing={1}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
                 <TextField
                   fullWidth
                   placeholder="Enter encryption password"
@@ -160,9 +190,9 @@ export const TransactionUploader = ({
                   sx={{
                     "& .MuiOutlinedInput-root": {
                       bgcolor: "white",
-                      borderRadius: 2,
-                      "& fieldset": { borderColor: "#fdba74" }, // orange-300
-                      "&.Mui-focused fieldset": { borderColor: "#f97316" }, // orange-500
+                      borderRadius: "12px",
+                      "& fieldset": { borderColor: "#fdba74" },
+                      "&.Mui-focused fieldset": { borderColor: "#f97316" },
                     },
                   }}
                   slotProps={{
@@ -173,6 +203,7 @@ export const TransactionUploader = ({
                             onClick={() => setShowPassword(!showPassword)}
                             edge="end"
                             size="small"
+                            sx={{ color: "#9a3412" }}
                           >
                             {showPassword ? (
                               <VisibilityOffIcon fontSize="small" />
@@ -188,14 +219,16 @@ export const TransactionUploader = ({
                 <Button
                   onClick={decryptTransaction}
                   startIcon={<LockOpenIcon />}
+                  disableElevation
                   sx={{
-                    bgcolor: "#f97316", // orange-500
+                    bgcolor: "#f97316",
                     color: "white",
                     textTransform: "none",
+                    fontWeight: 600,
                     whiteSpace: "nowrap",
                     px: 3,
-                    borderRadius: 2,
-                    boxShadow: "0 4px 6px -1px rgba(249, 115, 22, 0.2)",
+                    borderRadius: "12px",
+                    boxShadow: "0 4px 12px rgba(249, 115, 22, 0.2)",
                     "&:hover": { bgcolor: "#ea580c" },
                   }}
                 >
@@ -208,8 +241,8 @@ export const TransactionUploader = ({
           {!isEncrypted && (
             <>
               {/* Divider */}
-              <Box sx={{ position: "relative", my: 3 }}>
-                <Divider sx={{ borderColor: "#cbd5e1" }} />
+              <Box sx={{ position: "relative", my: 4 }}>
+                <Divider sx={{ borderColor: "#e2e8f0" }} />
                 <Typography
                   variant="caption"
                   sx={{
@@ -217,10 +250,11 @@ export const TransactionUploader = ({
                     top: "50%",
                     left: "50%",
                     transform: "translate(-50%, -50%)",
-                    bgcolor: "#f8fafc", // matches container bg
-                    px: 1.5,
-                    color: "#64748b",
+                    bgcolor: "white", // Matches container bg
+                    px: 2,
+                    color: THEME_COLORS.textGray,
                     fontWeight: 600,
+                    letterSpacing: 0.5,
                   }}
                 >
                   OR PASTE JSON
@@ -240,7 +274,7 @@ export const TransactionUploader = ({
               <Btn
                 onClick={parseTransactionManual}
                 disabled={loading || !unsignedTxJson.trim()}
-                color="purple"
+                color="brand" // Using primary brand color
                 icon={DescriptionIcon}
               >
                 Parse Transaction
@@ -254,10 +288,10 @@ export const TransactionUploader = ({
           elevation={0}
           sx={{
             mt: 2,
-            p: 2,
-            bgcolor: "#ecfdf5", // emerald-50
-            border: "1px solid #a7f3d0", // emerald-200
-            borderRadius: 3,
+            p: 2.5,
+            bgcolor: THEME_COLORS.successBg,
+            border: `1px solid ${THEME_COLORS.successBorder}`,
+            borderRadius: "16px",
             animation: "fadeIn 0.3s",
           }}
         >
@@ -265,12 +299,19 @@ export const TransactionUploader = ({
             direction="row"
             justifyContent="space-between"
             alignItems="center"
-            mb={1.5}
-            sx={{ borderBottom: "1px solid #d1fae5", pb: 1.5 }}
+            mb={2}
+            sx={{
+              borderBottom: `1px solid ${THEME_COLORS.successBorder}`,
+              pb: 2,
+            }}
           >
             <Stack direction="row" alignItems="center" spacing={1}>
-              <CheckCircleIcon sx={{ color: "#059669", fontSize: 18 }} />
-              <Typography variant="body2" fontWeight={700} color="#065f46">
+              <CheckCircleIcon sx={{ color: "#059669", fontSize: 20 }} />
+              <Typography
+                variant="body2"
+                fontWeight={700}
+                color={THEME_COLORS.successText}
+              >
                 Transaction Ready
               </Typography>
             </Stack>
@@ -280,20 +321,21 @@ export const TransactionUploader = ({
                 setParsedTx(null);
                 setUnsignedTxJson("");
               }}
-              startIcon={<DeleteOutlineIcon sx={{ fontSize: 14 }} />}
+              startIcon={<DeleteOutlineIcon sx={{ fontSize: 16 }} />}
               sx={{
                 textTransform: "none",
-                fontSize: "0.75rem",
+                fontSize: "0.8rem",
+                fontWeight: 600,
                 color: "#ef4444",
-                minWidth: "auto",
-                "&:hover": { bgcolor: "rgba(239, 68, 68, 0.05)" },
+                borderRadius: "8px",
+                "&:hover": { bgcolor: "rgba(239, 68, 68, 0.08)" },
               }}
             >
-              Clear / Upload New
+              Clear
             </Button>
           </Stack>
 
-          <Stack spacing={0.5}>
+          <Stack spacing={1}>
             {[
               { label: "Chain ID:", value: parsedTx.chain_id },
               {
@@ -309,31 +351,39 @@ export const TransactionUploader = ({
                 value: parsedTx.msgs[0]?.value?.to_address,
               },
             ].map((item, i) => (
-              <Typography
+              <Box
                 key={i}
-                variant="caption"
-                fontFamily="monospace"
-                color="#064e3b" // emerald-900
                 sx={{
                   display: "flex",
-                  gap: 1,
-                  wordBreak: "break-all",
+                  alignItems: "baseline",
+                  gap: 1.5,
+                  overflow: "hidden",
                 }}
               >
-                <Box
-                  component="span"
+                <Typography
+                  variant="caption"
                   sx={{
-                    color: "#059669", // emerald-600
-                    fontWeight: 600,
-                    fontFamily: "sans-serif",
-                    minWidth: 64,
-                    display: "inline-block",
+                    color: "#059669",
+                    fontWeight: 700,
+                    minWidth: 60,
+                    textTransform: "uppercase",
+                    fontSize: "0.7rem",
                   }}
                 >
                   {item.label}
-                </Box>
-                {item.value}
-              </Typography>
+                </Typography>
+                <Typography
+                  variant="caption"
+                  fontFamily="monospace"
+                  color="#064e3b"
+                  sx={{
+                    wordBreak: "break-all",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  {item.value}
+                </Typography>
+              </Box>
             ))}
           </Stack>
         </Paper>

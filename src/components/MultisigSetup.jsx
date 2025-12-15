@@ -19,54 +19,72 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 
 import { formatBal } from "./useMultisig";
 
-// Helper Component for Counter Controls (Participants/Threshold)
+// --- Theme Constants ---
+const THEME_COLORS = {
+  primary: "#013eb7", // The requested background color
+  primaryHover: "#002f8a", // Darker shade for hover
+  primaryLight: "rgba(1, 62, 183, 0.08)",
+  title: "#212529",
+  textGray: "#6c757d",
+  border: "#e9ecef",
+  bgLight: "#f8f9fa",
+};
+
+// Helper Component for Counter Controls
 const CounterControl = ({ label, value, onMinus, onPlus }) => (
   <Paper
     elevation={0}
     sx={{
-      p: 2,
-      borderRadius: 3,
-      border: "1px solid #e2e8f0", // slate-200
-      boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+      p: 2.5,
+      borderRadius: "16px",
+      border: `1px solid ${THEME_COLORS.border}`,
+      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.02)",
       bgcolor: "white",
+      height: "100%",
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
     }}
   >
     <Typography
       variant="caption"
       sx={{
         display: "block",
-        mb: 1,
-        color: "#007FC1",
+        mb: 1.5,
+        color: THEME_COLORS.primary,
         fontWeight: 700,
         textTransform: "uppercase",
         letterSpacing: "0.05em",
+        fontSize: "0.7rem",
       }}
     >
       {label}
     </Typography>
-    <Stack direction="row" alignItems="center" spacing={1.5}>
+    <Stack direction="row" alignItems="center" spacing={2}>
       <IconButton
         onClick={onMinus}
         size="small"
         sx={{
-          bgcolor: "#f1f5f9", // slate-100
-          color: "#475569", // slate-600
-          borderRadius: 2,
+          bgcolor: THEME_COLORS.bgLight,
+          color: THEME_COLORS.textGray,
+          borderRadius: "10px",
+          border: `1px solid ${THEME_COLORS.border}`,
           "&:hover": {
-            bgcolor: "#007FC1",
+            bgcolor: THEME_COLORS.primary,
             color: "white",
+            borderColor: THEME_COLORS.primary,
           },
-          transition: "colors 0.2s",
+          transition: "all 0.2s",
         }}
       >
         <RemoveIcon fontSize="small" />
       </IconButton>
       <Typography
-        variant="h6"
+        variant="h5"
         sx={{
           fontWeight: 700,
-          color: "#0f172a", // slate-900
-          width: 32,
+          color: THEME_COLORS.title,
+          minWidth: 40,
           textAlign: "center",
         }}
       >
@@ -76,14 +94,16 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
         onClick={onPlus}
         size="small"
         sx={{
-          bgcolor: "#f1f5f9", // slate-100
-          color: "#475569", // slate-600
-          borderRadius: 2,
+          bgcolor: THEME_COLORS.bgLight,
+          color: THEME_COLORS.textGray,
+          borderRadius: "10px",
+          border: `1px solid ${THEME_COLORS.border}`,
           "&:hover": {
-            bgcolor: "#007FC1",
+            bgcolor: THEME_COLORS.primary,
             color: "white",
+            borderColor: THEME_COLORS.primary,
           },
-          transition: "colors 0.2s",
+          transition: "all 0.2s",
         }}
       >
         <AddIcon fontSize="small" />
@@ -113,10 +133,11 @@ export const MultisigSetup = ({
   return (
     <Box
       sx={{
-        bgcolor: "#f8fafc", // slate-50
-        p: 3,
-        borderRadius: 4, // rounded-2xl
-        border: "1px solid #e2e8f0", // slate-200
+        bgcolor: "#ffffff",
+        p: { xs: 2, sm: 4 },
+        borderRadius: "24px",
+        border: `1px solid ${THEME_COLORS.border}`,
+        boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "fadeIn 0.5s ease-out",
         "@keyframes fadeIn": {
           from: { opacity: 0, transform: "translateY(10px)" },
@@ -125,24 +146,33 @@ export const MultisigSetup = ({
       }}
     >
       {/* Title */}
-      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
-        <SettingsIcon sx={{ color: "#007FC1", fontSize: 20 }} />
-        <Typography variant="h6" fontWeight={600} color="#0f172a">
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+        <Box
+          sx={{
+            p: 1,
+            borderRadius: "10px",
+            bgcolor: THEME_COLORS.primaryLight,
+            color: THEME_COLORS.primary,
+            display: "flex",
+          }}
+        >
+          <SettingsIcon fontSize="small" />
+        </Box>
+        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
           Multisig Configuration
         </Typography>
       </Stack>
 
-      {/* Tabs */}
+      {/* Tabs - Updated to use #013eb7 Background */}
       <Stack
         direction="row"
         spacing={1}
         sx={{
-          bgcolor: "white",
-          p: 0.5,
-          borderRadius: 3,
-          border: "1px solid #e2e8f0",
-          boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-          mb: 3,
+          bgcolor: THEME_COLORS.bgLight,
+          p: 0.75,
+          borderRadius: "16px",
+          border: `1px solid ${THEME_COLORS.border}`,
+          mb: 4,
         }}
       >
         {[
@@ -155,20 +185,26 @@ export const MultisigSetup = ({
             fullWidth
             disableElevation
             sx={{
-              borderRadius: 2,
+              borderRadius: "12px",
               textTransform: "none",
-              fontWeight: 500,
+              fontWeight: 600,
+              fontSize: "0.95rem",
               py: 1,
-              transition: "all 0.3s",
-              bgcolor: activeTab === tab.id ? "#007FC1" : "transparent",
-              color: activeTab === tab.id ? "white" : "#64748b",
+              transition: "all 0.3s ease",
+              // Logic for Active Tab Color
+              bgcolor:
+                activeTab === tab.id ? THEME_COLORS.primary : "transparent",
+              color: activeTab === tab.id ? "white" : THEME_COLORS.textGray,
               boxShadow:
                 activeTab === tab.id
-                  ? "0 4px 6px -1px rgba(59, 130, 246, 0.2)"
+                  ? "0 4px 12px rgba(1, 62, 183, 0.3)"
                   : "none",
               "&:hover": {
-                bgcolor: activeTab === tab.id ? "#006096" : "#f8fafc",
-                color: activeTab === tab.id ? "white" : "#334155",
+                bgcolor:
+                  activeTab === tab.id
+                    ? THEME_COLORS.primaryHover
+                    : "rgba(0,0,0,0.05)",
+                color: activeTab === tab.id ? "white" : THEME_COLORS.primary,
               },
             }}
           >
@@ -180,7 +216,8 @@ export const MultisigSetup = ({
       {activeTab === "generate" && (
         <>
           {/* Counters Grid */}
-          <Grid container spacing={2} mb={3}>
+
+          <Grid container spacing={2} mb={4}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CounterControl
                 label="Total Participants (N)"
@@ -189,6 +226,7 @@ export const MultisigSetup = ({
                 onPlus={() => setTotalSigners(Math.min(10, totalSigners + 1))}
               />
             </Grid>
+
             <Grid size={{ xs: 12, sm: 6 }}>
               <CounterControl
                 label="Threshold (K)"
@@ -203,13 +241,12 @@ export const MultisigSetup = ({
 
           {/* Participants List */}
           <Stack
-            spacing={1.5}
+            spacing={2}
             sx={{
               maxHeight: 400,
               overflowY: "auto",
               pr: 1,
               mb: 3,
-              // Custom Scrollbar
               "&::-webkit-scrollbar": { width: "6px" },
               "&::-webkit-scrollbar-track": { background: "transparent" },
               "&::-webkit-scrollbar-thumb": {
@@ -223,13 +260,14 @@ export const MultisigSetup = ({
                 key={i}
                 elevation={0}
                 sx={{
-                  p: 2,
-                  borderRadius: 3,
-                  border: "1px solid #e2e8f0",
+                  p: 2.5,
+                  borderRadius: "16px",
+                  border: `1px solid ${THEME_COLORS.border}`,
                   bgcolor: "white",
-                  transition: "border-color 0.2s",
+                  transition: "all 0.2s",
                   "&:hover": {
-                    borderColor: "#00B8EC",
+                    borderColor: THEME_COLORS.primary,
+                    boxShadow: `0 4px 12px ${THEME_COLORS.primaryLight}`,
                   },
                 }}
               >
@@ -237,46 +275,56 @@ export const MultisigSetup = ({
                   direction="row"
                   justifyContent="space-between"
                   alignItems="center"
-                  mb={1}
+                  mb={1.5}
                 >
-                  <Typography variant="body2" fontWeight={500} color="#334155">
+                  <Typography
+                    variant="body2"
+                    fontWeight={600}
+                    color={THEME_COLORS.title}
+                  >
                     Participant {i + 1}
                   </Typography>
                   {p.pubKey && (
                     <Chip
-                      label="✓ PubKey Ready"
+                      label="PubKey Ready"
+                      icon={
+                        <CheckCircleIcon sx={{ "&&": { color: "#10b981" } }} />
+                      }
                       size="small"
                       sx={{
-                        height: 22,
-                        fontSize: "0.7rem",
-                        fontWeight: 700,
-                        bgcolor: "#ecfdf5", // emerald-50
-                        color: "#059669", // emerald-600
+                        height: 24,
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        bgcolor: "#ecfdf5",
+                        color: "#065f46",
                         border: "1px solid #d1fae5",
+                        "& .MuiChip-icon": { marginLeft: "4px" },
                       }}
                     />
                   )}
                 </Stack>
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1.5}>
                   <TextField
                     fullWidth
                     size="small"
-                    placeholder="creata1..."
+                    placeholder="Enter wallet address (creata1...)"
                     value={p.address}
                     onChange={(e) =>
                       updateParticipant(i, "address", e.target.value)
                     }
                     sx={{
                       "& .MuiOutlinedInput-root": {
-                        borderRadius: 2,
-                        bgcolor: "white",
-                        fontFamily: "monospace",
-                        fontSize: "0.875rem",
-                        "& fieldset": { borderColor: "#cbd5e1" },
-                        "&:hover fieldset": { borderColor: "#94a3b8" },
+                        borderRadius: "10px",
+                        bgcolor: THEME_COLORS.bgLight,
+                        fontSize: "0.9rem",
+                        "& fieldset": { borderColor: "transparent" },
+                        "&:hover fieldset": { borderColor: "#cbd5e1" },
                         "&.Mui-focused fieldset": {
-                          borderColor: "#007FC1",
-                          borderWidth: 2,
+                          borderColor: THEME_COLORS.primary,
+                          borderWidth: 1,
+                        },
+                        "&.Mui-focused": {
+                          bgcolor: "white",
                         },
                       },
                     }}
@@ -284,38 +332,35 @@ export const MultisigSetup = ({
                   <Button
                     onClick={() => fetchPubKeyFromChain(i)}
                     disabled={!p.address || loading || !!p.pubKey}
-                    variant="outlined"
+                    disableElevation
                     sx={{
-                      borderRadius: 2,
+                      borderRadius: "10px",
                       textTransform: "none",
                       whiteSpace: "nowrap",
-                      fontWeight: 700,
-                      fontSize: "0.75rem",
-                      px: 2,
+                      fontWeight: 600,
+                      fontSize: "0.8rem",
+                      px: 2.5,
+                      border: "1px solid",
+                      // Keep secondary actions outlined or transparent to avoid visual clutter
                       ...(p.pubKey
                         ? {
-                            // Fetched State (Green)
-                            bgcolor: "#ecfdf5",
+                            bgcolor: "transparent",
                             color: "#059669",
                             borderColor: "#a7f3d0",
-                            "&:hover": {
-                              bgcolor: "#d1fae5",
-                              borderColor: "#6ee7b7",
-                            },
+                            "&:hover": { bgcolor: "#ecfdf5" },
                           }
                         : {
-                            // Default State (Brand)
-                            bgcolor: "rgba(0, 127, 193, 0.05)",
-                            color: "#007FC1",
-                            borderColor: "rgba(0, 127, 193, 0.2)",
+                            bgcolor: "transparent",
+                            color: THEME_COLORS.primary,
+                            borderColor: "rgba(1, 62, 183, 0.3)",
                             "&:hover": {
-                              bgcolor: "#007FC1",
-                              color: "white",
-                              borderColor: "#007FC1",
+                              bgcolor: THEME_COLORS.primaryLight,
+                              borderColor: THEME_COLORS.primary,
                             },
                           }),
                       "&.Mui-disabled": {
-                        opacity: 0.6,
+                        borderColor: "#e2e8f0",
+                        color: "#94a3b8",
                       },
                     }}
                   >
@@ -326,7 +371,9 @@ export const MultisigSetup = ({
             ))}
           </Stack>
 
-          <Box sx={{ mt: 3, pt: 2, borderTop: "1px solid #e2e8f0" }}>
+          <Box
+            sx={{ mt: 3, pt: 2, borderTop: `1px solid ${THEME_COLORS.border}` }}
+          >
             <Btn
               onClick={createMultisig}
               disabled={loading || participants.some((p) => !p.pubKey)}
@@ -339,33 +386,37 @@ export const MultisigSetup = ({
       )}
 
       {activeTab === "existing" && (
-        <Stack spacing={2}>
-          <TextField
-            fullWidth
-            placeholder="Enter existing multisig address (creata1...)"
-            value={multisigAddr}
-            onChange={handleExistingMultisig}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                borderRadius: 2,
-                bgcolor: "white",
-                py: 0.5,
-                "& fieldset": { borderColor: "#cbd5e1" },
-                "&.Mui-focused fieldset": {
-                  borderColor: "#007FC1",
-                  borderWidth: 2,
+        <Stack spacing={3}>
+          <Box>
+            <Typography variant="body2" color={THEME_COLORS.textGray} mb={1}>
+              Multisig Address
+            </Typography>
+            <TextField
+              fullWidth
+              placeholder="creata1..."
+              value={multisigAddr}
+              onChange={handleExistingMultisig}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "12px",
+                  bgcolor: "white",
+                  "& fieldset": { borderColor: "#cbd5e1" },
+                  "&.Mui-focused fieldset": {
+                    borderColor: THEME_COLORS.primary,
+                  },
                 },
-              },
-            }}
-          />
+              }}
+            />
+          </Box>
+
           {multisigAddr && multisigPubkeyData && (
             <Paper
               elevation={0}
               sx={{
-                p: 2,
-                bgcolor: "#ecfdf5", // emerald-50
-                border: "1px solid #a7f3d0", // emerald-200
-                borderRadius: 2,
+                p: 2.5,
+                bgcolor: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                borderRadius: "16px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
@@ -373,21 +424,30 @@ export const MultisigSetup = ({
             >
               <Box>
                 <Typography variant="body2" fontWeight={700} color="#065f46">
-                  ✓ Found {threshold}-of-{totalSigners} Multisig
+                  Success! Found Config
                 </Typography>
-                <Typography
-                  variant="caption"
-                  color="#64748b"
-                  fontFamily="monospace"
-                  sx={{ mt: 0.5, display: "block" }}
-                >
-                  Balance:{" "}
-                  <Box component="span" fontWeight={600} color="#0f172a">
-                    {formatBal(multisigBalance) || 0} CTA
-                  </Box>
-                </Typography>
+                <Stack direction="row" spacing={1} mt={0.5}>
+                  <Chip
+                    label={`${threshold}-of-${totalSigners}`}
+                    size="small"
+                    sx={{
+                      height: 20,
+                      bgcolor: "white",
+                      color: "#065f46",
+                      fontWeight: 700,
+                    }}
+                  />
+                  <Typography
+                    variant="caption"
+                    color="#047857"
+                    fontFamily="monospace"
+                    sx={{ display: "flex", alignItems: "center" }}
+                  >
+                    Bal: {formatBal(multisigBalance) || 0} CTA
+                  </Typography>
+                </Stack>
               </Box>
-              <CheckCircleIcon sx={{ color: "#10b981", fontSize: 24 }} />
+              <CheckCircleIcon sx={{ color: "#10b981", fontSize: 28 }} />
             </Paper>
           )}
         </Stack>
@@ -398,40 +458,51 @@ export const MultisigSetup = ({
         <Paper
           elevation={0}
           sx={{
-            mt: 3,
-            p: 2,
-            bgcolor: "#eff6ff", // blue-50
-            border: "1px solid #dbeafe", // blue-100
-            borderRadius: 3,
+            mt: 4,
+            p: 2.5,
+            bgcolor: "rgba(1, 62, 183, 0.04)",
+            border: `1px solid rgba(1, 62, 183, 0.1)`,
+            borderRadius: "16px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             animation: "fadeIn 0.5s",
-            boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
           }}
         >
           <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="#007FC1"
-              textTransform="uppercase"
-              letterSpacing={0.5}
-            >
-              Generated Multisig Address
-            </Typography>
+            <Stack direction="row" alignItems="center" spacing={1} mb={0.5}>
+              <Typography
+                variant="caption"
+                fontWeight={700}
+                color={THEME_COLORS.primary}
+                textTransform="uppercase"
+                letterSpacing={0.5}
+              >
+                Generated Address
+              </Typography>
+              <Chip
+                label="Ready"
+                size="small"
+                sx={{
+                  height: 18,
+                  fontSize: "0.6rem",
+                  bgcolor: THEME_COLORS.primary,
+                  color: "white",
+                }}
+              />
+            </Stack>
             <Typography
               variant="body2"
               fontWeight={600}
-              color="#1e293b"
+              color={THEME_COLORS.title}
               fontFamily="monospace"
-              sx={{ wordBreak: "break-all", my: 0.5 }}
+              sx={{ wordBreak: "break-all", mb: 0.5 }}
             >
               {multisigAddr}
             </Typography>
-            <Typography variant="caption" color="#64748b">
+            <Typography variant="caption" color={THEME_COLORS.textGray}>
               Balance:{" "}
-              <Box component="span" color="#0f172a" fontWeight={500}>
+              <Box component="span" color={THEME_COLORS.title} fontWeight={600}>
                 {formatBal(multisigBalance) || 0} CTA
               </Box>
             </Typography>
@@ -439,13 +510,15 @@ export const MultisigSetup = ({
           <IconButton
             onClick={() => navigator.clipboard.writeText(multisigAddr)}
             sx={{
-              color: "#007FC1",
-              bgcolor: "transparent",
-              borderRadius: 2,
-              border: "1px solid transparent",
+              color: THEME_COLORS.primary,
+              bgcolor: "white",
+              borderRadius: "10px",
+              border: "1px solid",
+              borderColor: "transparent",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
               "&:hover": {
-                bgcolor: "white",
-                borderColor: "#bfdbfe",
+                bgcolor: THEME_COLORS.primary,
+                color: "white",
               },
               transition: "all 0.2s",
             }}

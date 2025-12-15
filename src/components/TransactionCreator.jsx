@@ -6,16 +6,27 @@ import {
   InputAdornment,
   IconButton,
   Button,
-  Grid, // Using Grid v2
+  Grid,
   Paper,
 } from "@mui/material";
 
 // MUI Icons
 import SendIcon from "@mui/icons-material/Send";
 import LockIcon from "@mui/icons-material/Lock";
-import VisibilityIcon from "@mui/icons-material/Visibility"; // Replaces Eye
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff"; // Replaces EyeOff
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+
+// --- Theme Constants ---
+const THEME_COLORS = {
+  primary: "#013eb7",
+  primaryHover: "#002f8a",
+  primaryLight: "rgba(1, 62, 183, 0.08)", // Light tint for icon backgrounds
+  bgTint: "rgba(1, 62, 183, 0.04)", // Light tint for result areas
+  title: "#212529",
+  textGray: "#6c757d",
+  border: "#e9ecef",
+};
 
 export const TransactionCreator = ({
   recipient,
@@ -33,22 +44,25 @@ export const TransactionCreator = ({
   copyUnsignedTx,
   Btn,
 }) => {
-  // Reusable Input Style to match the Tailwind design
+  // Reusable Input Style
   const inputSx = {
     "& .MuiOutlinedInput-root": {
-      borderRadius: 2, // rounded-lg
+      borderRadius: "12px", // Consistent rounded input
       bgcolor: "white",
-      fontSize: "0.875rem", // text-sm
-      "& fieldset": { borderColor: "#cbd5e1" }, // border-slate-300
+      fontSize: "0.9rem",
+      "& fieldset": { borderColor: "#cbd5e1" },
       "&:hover fieldset": { borderColor: "#94a3b8" },
       "&.Mui-focused fieldset": {
-        borderColor: "#007FC1", // focus:ring-[#007FC1]
-        borderWidth: 2,
+        borderColor: THEME_COLORS.primary,
+        borderWidth: 1.5,
+      },
+      "&.Mui-focused": {
+        boxShadow: `0 0 0 4px ${THEME_COLORS.primaryLight}`,
       },
     },
     "& input": {
-      py: 1.5, // py-2.5
-      px: 2, // px-4
+      py: 1.5,
+      px: 2,
     },
   };
 
@@ -56,10 +70,10 @@ export const TransactionCreator = ({
     <Box
       sx={{
         bgcolor: "white",
-        borderRadius: 4, // rounded-2xl
-        p: 3, // p-6
-        border: "1px solid #e2e8f0", // border-slate-200
-        boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)", // shadow-sm
+        borderRadius: "24px", // Requested Border Radius
+        p: { xs: 3, sm: 4 },
+        border: `1px solid ${THEME_COLORS.border}`,
+        boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
         "@keyframes slideIn": {
           from: { opacity: 0, transform: "translateY(10px)" },
@@ -68,23 +82,33 @@ export const TransactionCreator = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
-        <SendIcon sx={{ color: "#007FC1", fontSize: 20 }} />
-        <Typography variant="h6" fontWeight={600} color="#0f172a">
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+        <Box
+          sx={{
+            p: 1,
+            borderRadius: "10px",
+            bgcolor: THEME_COLORS.primaryLight,
+            color: THEME_COLORS.primary,
+            display: "flex",
+          }}
+        >
+          <SendIcon fontSize="small" />
+        </Box>
+        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
           Transaction Details
         </Typography>
       </Stack>
 
       {/* Inputs Grid */}
       <Grid container spacing={2} mb={3}>
-        <Grid size={{ xs: 12, sm: 6 }}>
+        <Grid item size={{ xs: 12, sm: 6 }}>
           <Typography
             variant="caption"
-            fontWeight={600}
-            color="#64748b" // slate-500
-            sx={{ mb: 0.5, ml: 0.5, display: "block" }}
+            fontWeight={700}
+            color={THEME_COLORS.textGray}
+            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "0.75rem", textTransform: "uppercase" }}
           >
-            Recipient
+            Recipient Address
           </Typography>
           <TextField
             fullWidth
@@ -94,12 +118,12 @@ export const TransactionCreator = ({
             sx={inputSx}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
+        <Grid item size={{ xs: 12, sm: 6 }}>
           <Typography
             variant="caption"
-            fontWeight={600}
-            color="#64748b"
-            sx={{ mb: 0.5, ml: 0.5, display: "block" }}
+            fontWeight={700}
+            color={THEME_COLORS.textGray}
+            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "0.75rem", textTransform: "uppercase" }}
           >
             Amount (UCTA)
           </Typography>
@@ -115,8 +139,12 @@ export const TransactionCreator = ({
       </Grid>
 
       {/* Main Action Button */}
-      <Btn onClick={generateTx} disabled={loading || unsignedTx} color="brand">
-        {unsignedTx ? "Tx Generated" : "Generate Transaction"}
+      <Btn 
+        onClick={generateTx} 
+        disabled={loading || unsignedTx} 
+        color="brand"
+      >
+        {unsignedTx ? "Tx Generated Successfully" : "Generate Transaction"}
       </Btn>
 
       {/* Secure Download Section */}
@@ -124,17 +152,17 @@ export const TransactionCreator = ({
         <Paper
           elevation={0}
           sx={{
-            mt: 3,
+            mt: 4,
             p: 2.5,
-            bgcolor: "#f8fafc", // bg-slate-50
-            borderRadius: 3, // rounded-xl
-            border: "1px solid #e2e8f0", // border-slate-200
+            bgcolor: THEME_COLORS.bgTint,
+            borderRadius: "16px",
+            border: `1px solid rgba(1, 62, 183, 0.1)`,
           }}
         >
           <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-            <LockIcon sx={{ color: "#007FC1", fontSize: 18 }} />
-            <Typography variant="body2" fontWeight={700} color="#1e293b">
-              Secure Download
+            <LockIcon sx={{ color: THEME_COLORS.primary, fontSize: 18 }} />
+            <Typography variant="body2" fontWeight={700} color={THEME_COLORS.title}>
+              Secure Export
             </Typography>
           </Stack>
 
@@ -180,19 +208,21 @@ export const TransactionCreator = ({
             <Button
               onClick={downloadUnsignedTx}
               startIcon={<LockIcon sx={{ fontSize: 18 }} />}
+              disableElevation
               sx={{
-                background: "linear-gradient(to right, #f97316, #ea580c)", // orange-500 to orange-600
+                bgcolor: THEME_COLORS.primary,
                 color: "white",
                 textTransform: "none",
-                fontWeight: 500,
+                fontWeight: 600,
                 fontSize: "0.875rem",
                 px: 3,
                 py: 1,
-                borderRadius: 2,
-                boxShadow: "0 10px 15px -3px rgba(249, 115, 22, 0.2)",
+                borderRadius: "12px",
                 whiteSpace: "nowrap",
+                boxShadow: "0 4px 12px rgba(1, 62, 183, 0.2)",
                 "&:hover": {
-                  background: "linear-gradient(to right, #fb923c, #f97316)", // orange-400 to orange-500
+                  bgcolor: THEME_COLORS.primaryHover,
+                  boxShadow: "0 6px 16px rgba(1, 62, 183, 0.3)",
                 },
               }}
             >
@@ -205,15 +235,16 @@ export const TransactionCreator = ({
               title="Copy Plain JSON"
               sx={{
                 bgcolor: "white",
-                border: "1px solid #cbd5e1", // border-slate-300
-                borderRadius: 2,
-                color: "#475569", // slate-600
-                width: { xs: "auto", sm: 44 }, // height match
+                border: "1px solid #cbd5e1",
+                borderRadius: "12px",
+                color: THEME_COLORS.textGray,
+                width: { xs: "auto", sm: 44 },
                 "&:hover": {
-                  bgcolor: "#f8fafc",
-                  color: "#007FC1",
+                  bgcolor: "white",
+                  color: THEME_COLORS.primary,
+                  borderColor: THEME_COLORS.primary,
                 },
-                transition: "colors 0.2s",
+                transition: "all 0.2s",
               }}
             >
               <ContentCopyIcon fontSize="small" />
