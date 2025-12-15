@@ -400,10 +400,14 @@ export const MultisigSetup = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: "12px",
                   bgcolor: "white",
+                  minHeight: "40px", // optional fine-tuning
                   "& fieldset": { borderColor: "#cbd5e1" },
                   "&.Mui-focused fieldset": {
                     borderColor: THEME_COLORS.primary,
                   },
+                },
+                "& .MuiOutlinedInput-input": {
+                  padding: "10px 24px", // 🔥 THIS reduces height
                 },
               }}
             />

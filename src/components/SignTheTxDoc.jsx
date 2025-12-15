@@ -9,7 +9,7 @@ import {
   Alert,
   Stack,
   GlobalStyles,
-  useTheme, 
+  useTheme,
 } from "@mui/material";
 
 // MUI Icons (replacing Lucide)
@@ -101,8 +101,8 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
         py: 1.5,
         borderRadius: "12px",
         textTransform: "none",
-        fontSize: "1rem",
-        fontWeight: 600,
+        fontSize: "15px",
+        fontWeight: 500,
         transition: "all 0.3s ease",
         background: getBgColor(),
         color: isDefault ? "#334155" : "white",
@@ -232,7 +232,7 @@ export default function SignTheTxDoc() {
             spacing={3}
             mb={6}
           >
-            <Stack direction="row" alignItems="center" spacing={2.5}>
+            <Stack direction="row" alignItems="center" spacing={1.5}>
               <Box
                 sx={{
                   p: 1.5,
@@ -246,14 +246,9 @@ export default function SignTheTxDoc() {
                 <DescriptionIcon sx={{ fontSize: 32 }} />
               </Box>
               <Box>
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                  mb={0.5}
-                >
+                <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
-                    variant="h5"
+                    variant="h6"
                     component="h1"
                     sx={{
                       fontWeight: 700,
@@ -269,7 +264,7 @@ export default function SignTheTxDoc() {
                     sx={{
                       height: 20,
                       fontSize: "0.625rem",
-                      fontWeight: 800,
+                      fontWeight: 700,
                       letterSpacing: "0.1em",
                       bgcolor: "rgba(1, 62, 183, 0.1)",
                       color: THEME_COLORS.primary,
@@ -278,9 +273,8 @@ export default function SignTheTxDoc() {
                   />
                 </Stack>
                 <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    variant="body2"
-                    sx={{ color: "#64748b", fontWeight: 500 }}
+                  <Typography 
+                    sx={{ color: "#64748b", fontWeight: 500, fontSize: "13px" }}
                   >
                     Transaction Signer
                   </Typography>
@@ -323,6 +317,7 @@ export default function SignTheTxDoc() {
                   alignItems: "center",
                   gap: 1.5,
                   fontWeight: 500,
+                  fontSize:"12px"
                 }}
               >
                 <TimelineIcon

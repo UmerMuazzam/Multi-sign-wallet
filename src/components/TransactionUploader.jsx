@@ -95,7 +95,7 @@ export const TransactionUploader = ({
         >
           <DescriptionIcon fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
           Step 2: Upload Unsigned Transaction
         </Typography>
       </Stack>

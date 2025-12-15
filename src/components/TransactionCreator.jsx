@@ -94,7 +94,7 @@ export const TransactionCreator = ({
         >
           <SendIcon fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
           Transaction Details
         </Typography>
       </Stack>
@@ -106,7 +106,7 @@ export const TransactionCreator = ({
             variant="caption"
             fontWeight={700}
             color={THEME_COLORS.textGray}
-            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "0.75rem", textTransform: "uppercase" }}
+            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "12px", textTransform: "uppercase" }}
           >
             Recipient Address
           </Typography>
@@ -123,7 +123,7 @@ export const TransactionCreator = ({
             variant="caption"
             fontWeight={700}
             color={THEME_COLORS.textGray}
-            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "0.75rem", textTransform: "uppercase" }}
+            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "12px", textTransform: "uppercase" }}
           >
             Amount (UCTA)
           </Typography>
@@ -213,8 +213,8 @@ export const TransactionCreator = ({
                 bgcolor: THEME_COLORS.primary,
                 color: "white",
                 textTransform: "none",
-                fontWeight: 600,
-                fontSize: "0.875rem",
+                fontWeight: 500,
+                fontSize: "14px",
                 px: 3,
                 py: 1,
                 borderRadius: "12px",

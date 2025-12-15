@@ -50,7 +50,7 @@ export const WalletLoader = ({
         >
           <VpnKeyIcon fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
           Step 1: Load Your Wallet
         </Typography>
       </Stack>

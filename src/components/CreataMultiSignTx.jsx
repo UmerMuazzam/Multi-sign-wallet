@@ -106,8 +106,8 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
         mb: 1,
         borderRadius: "12px", // Slightly rounded buttons inside the card
         textTransform: "none",
-        fontSize: "1rem",
-        fontWeight: 600,
+        fontSize: "15px",
+        fontWeight: 500,
         transition: "all 0.3s ease",
         background: getBgColor(),
         color: isDefault ? "#334155" : "white",
