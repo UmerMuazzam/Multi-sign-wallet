@@ -223,7 +223,7 @@ export default function CreataMultiSignTx() {
 
       {/* Main Content */}
       <Container
-        maxWidth="lg"
+        maxWidth="md"
         sx={{
           position: "relative",
           zIndex: 10,
@@ -255,7 +255,7 @@ export default function CreataMultiSignTx() {
             mb={5}
           >
             {/* Title Section */}
-            <Stack direction="row" alignItems="center" spacing={2.5}>
+            <Stack direction="row" alignItems="center" spacing={1.5}>
               <Box
                 sx={{
                   p: 1.5,
@@ -273,11 +273,10 @@ export default function CreataMultiSignTx() {
                 <Stack
                   direction="row"
                   alignItems="center"
-                  spacing={1.5}
-                  mb={0.5}
+                  spacing={1} 
                 >
                   <Typography
-                    variant="h5"
+                    variant="h6"
                     component="h1"
                     sx={{
                       fontWeight: 700,
@@ -303,7 +302,7 @@ export default function CreataMultiSignTx() {
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
                     variant="body2"
-                    sx={{ color: THEME_COLORS.textGray, fontWeight: 500 }}
+                    sx={{ color: THEME_COLORS.textGray, fontWeight: 500,fontSize:'13px' }}
                   >
                     Multisig Manager
                   </Typography>
@@ -379,6 +378,7 @@ export default function CreataMultiSignTx() {
                     display: "flex",
                     alignItems: "center",
                     gap: 1,
+                    fontSize:'13px'
                   }}
                 >
                   <TimelineIcon

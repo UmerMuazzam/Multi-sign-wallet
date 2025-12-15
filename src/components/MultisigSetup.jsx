@@ -80,7 +80,7 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
         <RemoveIcon fontSize="small" />
       </IconButton>
       <Typography
-        variant="h5"
+        variant="h6"
         sx={{
           fontWeight: 700,
           color: THEME_COLORS.title,
@@ -158,7 +158,7 @@ export const MultisigSetup = ({
         >
           <SettingsIcon fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontWeight={700} color={THEME_COLORS.title}>
           Multisig Configuration
         </Typography>
       </Stack>
@@ -187,8 +187,8 @@ export const MultisigSetup = ({
             sx={{
               borderRadius: "12px",
               textTransform: "none",
-              fontWeight: 600,
-              fontSize: "0.95rem",
+              fontWeight: 500,
+              fontSize: "15px",
               py: 1,
               transition: "all 0.3s ease",
               // Logic for Active Tab Color

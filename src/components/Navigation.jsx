@@ -56,7 +56,7 @@ export default function Navigation() {
           zIndex: 50,
         }}
       >
-        <Container maxWidth="xl">
+        <Container maxWidth="lg">
           <Toolbar
             disableGutters
             sx={{

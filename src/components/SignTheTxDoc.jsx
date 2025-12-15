@@ -206,7 +206,7 @@ export default function SignTheTxDoc() {
 
       {/* --- Main Content --- */}
       <Container
-        maxWidth="lg"
+        maxWidth="md"
         sx={{
           position: "relative",
           zIndex: 10,
