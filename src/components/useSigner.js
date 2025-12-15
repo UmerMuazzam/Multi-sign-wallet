@@ -201,6 +201,19 @@ export const useSigner = () => {
         }
       );
 
+      console.log("walletAddress", walletAddress);
+      console.log("msgs", parsedTx.msgs.map(aminoToProto));
+      console.log("fee", parsedTx.fee);
+      console.log("parsedTx", parsedTx.memo);
+      console.log("signer data", {
+        accountNumber: parseInt(parsedTx.account_number),
+        sequence: parseInt(parsedTx.sequence),
+        chainId: parsedTx.chain_id,
+      });
+
+      console.log("bodyBytes", bodyBytes);
+      console.log("signatures", signatures);
+
       const signatureData = {
         signer: walletAddress,
         signature: toBase64(signatures[0]),

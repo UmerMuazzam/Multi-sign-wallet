@@ -51,7 +51,7 @@ export const SigningSection = ({
           {/* Using Pen icon for signing context, or stick to Check if preferred */}
           <BorderColorIcon fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
           Step 3: Sign Transaction
         </Typography>
       </Stack>

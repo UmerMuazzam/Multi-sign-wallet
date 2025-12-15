@@ -51,24 +51,24 @@ export const SignatureExport = ({
         >
           <DownloadIcon fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} color={THEME_COLORS.title}>
+        <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
           Step 4: Export Signature
         </Typography>
       </Stack>
 
       {/* Buttons Grid */}
       <Grid container spacing={2}>
-        <Grid item xs={12} sm={6}>
+        <Grid item size={{ xs: 12, sm: 6 }}>
           <Btn
             onClick={downloadSignature}
             disabled={loading}
             color="brand" // Using primary brand color
             icon={DownloadIcon}
           >
-            Download
+            Download 
           </Btn>
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid item size={{ xs: 12, sm: 6 }}>
           <Btn onClick={copySignature} disabled={loading} color="brand">
             Copy to Clipboard
           </Btn>
