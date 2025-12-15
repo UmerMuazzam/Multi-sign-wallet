@@ -48,7 +48,7 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
   );
 };
 
-export default function App() {
+export default function CreataMultiSignTx() {
   const {
     totalSigners,
     setTotalSigners,

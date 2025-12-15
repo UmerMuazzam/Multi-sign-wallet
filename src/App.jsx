@@ -6,20 +6,8 @@ import {
   Link,
   useLocation,
 } from "react-router-dom";
-import {
-  FileSignature,
-  Key,
-  Users,
-  FileText,
-  Wallet,
-  Menu,
-  X,
-  Activity,
-} from "lucide-react";
-import KeplrMultiSign from "./components/MultiSigDemo";
-import CreataMultiSig from "./components/CreataMultiSig";
-import LocalySignTx from "./components/LocalySignTx";
-import CreataWithMultiMnemonics from "./components/CreataLagacyTxMultiMnemonics";
+import { Key, FileText, Menu, X, Activity } from "lucide-react";
+import CreataMultiSignTx from "./components/CreataMultiSignTx";
 import SignTheTxDoc from "./components/SignTheTxDoc";
 
 function Navigation() {
@@ -27,10 +15,11 @@ function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { path: "/", label: "Keplr MultiSig", icon: Users },
-    { path: "/local-sign", label: "Cosmos Localy MultiSig", icon: FileSignature },
-    { path: "/creata-multisig", label: "Creata Localy MultiSig", icon: Wallet },
-    { path: "/creatamultiple-account", label: "Creata Distributed Multisig", icon: Key },
+    {
+      path: "/",
+      label: "Creata Distributed Multisig",
+      icon: Key,
+    },
     { path: "/sign-tx-doc", label: "Sign Tx Doc", icon: FileText },
   ];
 
@@ -163,13 +152,7 @@ function App() {
 
         <main className="relative z-10">
           <Routes>
-            <Route path="/" element={<KeplrMultiSign />} />
-            <Route path="/creata-multisig" element={<CreataMultiSig />} />
-            <Route path="/local-sign" element={<LocalySignTx />} />
-            <Route
-              path="/creatamultiple-account"
-              element={<CreataWithMultiMnemonics />}
-            />
+            <Route path="/" element={<CreataMultiSignTx />} />
             <Route path="/sign-tx-doc" element={<SignTheTxDoc />} />
           </Routes>
         </main>
