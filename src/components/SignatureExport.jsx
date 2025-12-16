@@ -28,7 +28,7 @@ export const SignatureExport = ({
       sx={{
         bgcolor: "white", // White background for the card
         p: { xs: 1, sm: 2 },
-        borderRadius: "24px", // Requested border radius
+        borderRadius: "12px", // Requested border radius
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",

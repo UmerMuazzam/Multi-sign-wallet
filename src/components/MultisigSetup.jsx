@@ -36,7 +36,7 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
     elevation={0}
     sx={{
       p: "10px 16px",
-      borderRadius: "16px",
+      borderRadius: "8px",
       border: `1px solid ${THEME_COLORS.border}`,
       boxShadow: "0 2px 8px rgba(0, 0, 0, 0.02)",
       bgcolor: "white",
@@ -135,7 +135,7 @@ export const MultisigSetup = ({
       sx={{
         bgcolor: "#ffffff",
         p: { xs: 1, sm: 2.4 },
-        borderRadius: "24px",
+        borderRadius: "12px",
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "fadeIn 0.5s ease-out",
@@ -261,7 +261,7 @@ export const MultisigSetup = ({
                 elevation={0}
                 sx={{
                   p: "10px 16px",
-                  borderRadius: "16px",
+                  borderRadius: "8px",
                   border: `1px solid ${THEME_COLORS.border}`,
                   bgcolor: "white",
                   transition: "all 0.2s",
@@ -314,7 +314,7 @@ export const MultisigSetup = ({
                     }
                     sx={{
                       "& .MuiOutlinedInput-root": {
-                        borderRadius: "10px",
+                        borderRadius: "6px",
                         bgcolor: THEME_COLORS.bgLight,
                         fontSize: "13px",
                         "& fieldset": { borderColor: "transparent" },
@@ -398,7 +398,7 @@ export const MultisigSetup = ({
               onChange={handleExistingMultisig}
               sx={{
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
+                  borderRadius: "8px",
                   bgcolor: "white",
                   fontSize:"13px",
                   minHeight: "44px", // optional fine-tuning
@@ -421,7 +421,7 @@ export const MultisigSetup = ({
                 p: 2.5,
                 bgcolor: "#ecfdf5",
                 border: "1px solid #a7f3d0",
-                borderRadius: "16px",
+                borderRadius: "8px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",

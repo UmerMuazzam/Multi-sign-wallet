@@ -27,7 +27,7 @@ export const WalletLoader = ({
       sx={{
         bgcolor: "white",
         p: { xs: 1, sm: 2.4 },
-        borderRadius: "24px", // Requested Border Radius
+        borderRadius: "12px", // Requested Border Radius
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
@@ -71,7 +71,7 @@ export const WalletLoader = ({
         sx={{
           mb: 3,
           "& .MuiOutlinedInput-root": {
-            borderRadius: "12px", // Consistent input radius
+            borderRadius: "8px", // Consistent input radius
             bgcolor: "white",
             fontFamily: "monospace",
             fontSize: "13px",

@@ -47,7 +47,7 @@ export const TransactionCreator = ({
   // Reusable Input Style
   const inputSx = {
     "& .MuiOutlinedInput-root": {
-      borderRadius: "12px", // Consistent rounded input
+      borderRadius: "8px", // Consistent rounded input
       bgcolor: "white",
       fontSize: "13px",
       "& fieldset": { borderColor: "#cbd5e1" },
@@ -70,7 +70,7 @@ export const TransactionCreator = ({
     <Box
       sx={{
         bgcolor: "white",
-        borderRadius: "24px", // Requested Border Radius
+        borderRadius: "12px", // Requested Border Radius
         p: { xs: 1, sm: 2 },
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
@@ -155,7 +155,7 @@ export const TransactionCreator = ({
             mt: 2,
             p: 2.5,
             bgcolor: THEME_COLORS.bgTint,
-            borderRadius: "16px",
+            borderRadius: "8px",
             border: `1px solid rgba(1, 62, 183, 0.1)`,
           }}
         >
@@ -217,7 +217,7 @@ export const TransactionCreator = ({
                 fontSize: "13px",
                 px: 3,
                 py: 1,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 whiteSpace: "nowrap",
                 boxShadow: "0 4px 12px rgba(1, 62, 183, 0.2)",
                 "&:hover": {
@@ -236,7 +236,7 @@ export const TransactionCreator = ({
               sx={{
                 bgcolor: "white",
                 border: "1px solid #cbd5e1",
-                borderRadius: "12px",
+                borderRadius: "8px",
                 color: THEME_COLORS.textGray,
                 width: { xs: "auto", sm: 44 },
                 "&:hover": {

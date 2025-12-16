@@ -72,7 +72,7 @@ export const TransactionUploader = ({
       sx={{
         bgcolor: "white",
         p: { xs: 1, sm: 2.4 },
-        borderRadius: "24px", // Requested Border Radius
+        borderRadius: "12px", // Requested Border Radius
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
@@ -293,7 +293,7 @@ export const TransactionUploader = ({
             p: 2.5,
             bgcolor: THEME_COLORS.successBg,
             border: `1px solid ${THEME_COLORS.successBorder}`,
-            borderRadius: "16px",
+            borderRadius: "8px",
             animation: "fadeIn 0.3s",
           }}
         >

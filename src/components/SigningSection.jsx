@@ -26,7 +26,7 @@ export const SigningSection = ({
     <Box
       sx={{
         bgcolor: "white",
-        borderRadius: "24px", // Requested Border Radius
+        borderRadius: "12px", // Requested Border Radius
         border: `1px solid ${THEME_COLORS.border}`,
         p: { xs: 1, sm: 2 },
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
