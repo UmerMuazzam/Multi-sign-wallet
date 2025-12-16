@@ -218,7 +218,7 @@ export default function SignTheTxDoc() {
           sx={{
             p: { xs: 1, sm: 3 },
             borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.3)", // Slight translucency
+            bgcolor: "rgba(255, 255, 255, 0.7)", // Slight translucency
             backdropFilter: "blur(20px)",
             boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)",
             border: "1px solid rgba(255, 255, 255, 0.8)",
@@ -243,7 +243,7 @@ export default function SignTheTxDoc() {
                   boxShadow: `0 8px 16px -4px ${THEME_COLORS.primary}`,
                 }}
               >
-                <DescriptionIcon sx={{ fontSize: 24 }} />
+                <DescriptionIcon sx={{ fontSize: 25.6 }} />
               </Box>
               <Box>
                 <Stack direction="row" alignItems="center" spacing={1}>
