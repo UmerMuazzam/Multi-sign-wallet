@@ -199,7 +199,7 @@ export const useMultisig = () => {
         chain_id: CHAIN_ID,
         account_number: String(v.account_number || "0"),
         sequence: String(v.sequence || "0"),
-        fee: { amount: [{ denom: "ucta", amount: "5000" }], gas: "200000" },
+        fee: { amount: [{ denom: "ucta", amount: "0" }], gas: "200000" },
         msgs: [
           {
             type: "creata-sdk/MsgSend",
@@ -210,7 +210,7 @@ export const useMultisig = () => {
             },
           },
         ],
-        memo: `Multisig ${threshold}-of-${totalSigners} tx`,
+        memo: "",
       };
       setUnsignedTx(txDoc);
       setStatus("✓ Transaction generated!");
