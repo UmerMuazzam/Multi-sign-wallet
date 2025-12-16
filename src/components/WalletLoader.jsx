@@ -55,7 +55,7 @@ export const WalletLoader = ({
         </Typography>
       </Stack>
 
-      <Typography variant="body2" fontSize={"13px"} color={THEME_COLORS.textGray} mb={2}>
+      <Typography variant="body2" fontSize={"13px"} color={THEME_COLORS.textGray} mb={1}>
         Enter your mnemonic phrase (12 or 24 words) to load your wallet for
         signing.
       </Typography>

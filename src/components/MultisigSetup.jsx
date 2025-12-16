@@ -35,7 +35,7 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
   <Paper
     elevation={0}
     sx={{
-      p: 2.5,
+      p: "10px 16px",
       borderRadius: "16px",
       border: `1px solid ${THEME_COLORS.border}`,
       boxShadow: "0 2px 8px rgba(0, 0, 0, 0.02)",
@@ -50,7 +50,7 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
       variant="caption"
       sx={{
         display: "block",
-        mb: 1.5,
+        mb: 1,
         color: THEME_COLORS.primary,
         fontWeight: 700,
         textTransform: "uppercase",
@@ -217,7 +217,7 @@ export const MultisigSetup = ({
         <>
           {/* Counters Grid */}
 
-          <Grid container spacing={2} mb={4}>
+          <Grid container spacing={2} mb={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CounterControl
                 label="Total Participants (N)"
@@ -260,7 +260,7 @@ export const MultisigSetup = ({
                 key={i}
                 elevation={0}
                 sx={{
-                  p: 2.5,
+                  p: "10px 16px",
                   borderRadius: "16px",
                   border: `1px solid ${THEME_COLORS.border}`,
                   bgcolor: "white",
@@ -275,7 +275,7 @@ export const MultisigSetup = ({
                   direction="row"
                   justifyContent="space-between"
                   alignItems="center"
-                  mb={1.5}
+                  mb={1}
                 >
                   <Typography
                     fontSize="13px"

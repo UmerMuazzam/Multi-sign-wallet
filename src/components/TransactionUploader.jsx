@@ -190,6 +190,7 @@ export const TransactionUploader = ({
                   size="small"
                   sx={{
                     "& .MuiOutlinedInput-root": {
+                      fontSize:'13px',
                       bgcolor: "white",
                       borderRadius: "12px",
                       "& fieldset": { borderColor: "#fdba74" },

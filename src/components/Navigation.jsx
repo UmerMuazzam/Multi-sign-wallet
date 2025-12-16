@@ -37,10 +37,10 @@ export default function Navigation() {
   const navItems = [
     {
       path: "/",
-      label: "Creata Distributed Multisig",
+      label: "Multisig Manager",
       icon: VpnKeyIcon,
     },
-    { path: "/sign-tx-doc", label: "Sign Tx Doc", icon: DescriptionIcon },
+    { path: "/sign-tx-doc", label: "Sign Doc", icon: DescriptionIcon },
   ];
 
   return (
