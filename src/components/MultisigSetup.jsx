@@ -170,7 +170,7 @@ export const MultisigSetup = ({
         sx={{
           bgcolor: THEME_COLORS.bgLight,
           p: "3px",
-          borderRadius: "16px",
+          borderRadius: "8px",
           border: `1px solid ${THEME_COLORS.border}`,
           mb: 2,
         }}
@@ -185,7 +185,7 @@ export const MultisigSetup = ({
             fullWidth
             disableElevation
             sx={{
-              borderRadius: "12px",
+              borderRadius: "6px",
               textTransform: "none",
               fontWeight: 600,
               fontSize: "14px",

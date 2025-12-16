@@ -239,7 +239,7 @@ export default function CreataMultiSignTx() {
             p: { xs: 1, sm: 3 },
             width: "100%",
             borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.6)", // Slight translucency
+            bgcolor: "rgba(255, 255, 255, 0.3)", // Slight translucency
             backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
             boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
             border: "1px solid rgba(255, 255, 255, 0.8)",
@@ -259,11 +259,10 @@ export default function CreataMultiSignTx() {
                 sx={{
                   p: 1.5,
                   borderRadius: "16px",
-                  bgcolor: "white",
-                  color: THEME_COLORS.primary,
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                  background: `linear-gradient(135deg, ${THEME_COLORS.primary}, #00B8EC)`,
+                  color: "white",
                   display: "flex",
-                  border: "1px solid #f0f0f0",
+                  boxShadow: `0 8px 16px -4px ${THEME_COLORS.primary}`,
                 }}
               >
                 <GroupIcon sx={{ fontSize: 24 }} />

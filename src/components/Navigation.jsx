@@ -93,7 +93,7 @@ export default function Navigation() {
                 <Typography
                   variant="h6"
                   sx={{
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: "#0f172a",
                     lineHeight: 1,
                     letterSpacing: "-0.02em",
