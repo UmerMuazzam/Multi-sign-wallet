@@ -222,9 +222,10 @@ export default function CreataMultiSignTx() {
 
       {/* Main Content */}
       <Container
-        maxWidth="md"
+      maxWidth={false}  
         sx={{
           position: "relative",
+          maxWidth: "640px",
           zIndex: 10,
           py: { xs: 4, sm: 8 },
           display: "flex",

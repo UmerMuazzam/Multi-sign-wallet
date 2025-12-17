@@ -206,9 +206,10 @@ export default function SignTheTxDoc() {
 
       {/* --- Main Content --- */}
       <Container
-        maxWidth="md"
+        maxWidth={false}
         sx={{
           position: "relative",
+          maxWidth: "640px",
           zIndex: 10,
           py: { xs: 4, sm: 8 },
         }}
@@ -218,7 +219,7 @@ export default function SignTheTxDoc() {
           sx={{
             p: { xs: 1, sm: 3 },
             borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.3)", // Slight translucency 
+            bgcolor: "rgba(255, 255, 255, 0.3)", // Slight translucency
             backdropFilter: "blur(20px)",
             boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)",
             border: "1px solid rgba(255, 255, 255, 0.8)",
@@ -323,6 +324,9 @@ export default function SignTheTxDoc() {
                   gap: 1.5,
                   fontWeight: 500,
                   fontSize: "11px",
+                  overflowWrap: "anywhere",
+                  wordBreak: "break-word",
+                  whiteSpace: "normal",
                 }}
               >
                 <TimelineIcon
