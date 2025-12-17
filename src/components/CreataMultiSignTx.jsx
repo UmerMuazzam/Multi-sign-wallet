@@ -225,7 +225,7 @@ export default function CreataMultiSignTx() {
       maxWidth={false}  
         sx={{
           position: "relative",
-          maxWidth: "640px",
+          maxWidth: "580px",
           zIndex: 10,
           py: { xs: 4, sm: 8 },
           display: "flex",
@@ -260,10 +260,8 @@ export default function CreataMultiSignTx() {
                 sx={{
                   p: 1.5,
                   borderRadius: "16px",
-                  background: `linear-gradient(135deg, ${THEME_COLORS.primary}, #00B8EC)`,
-                  color: "white",
-                  display: "flex",
-                  boxShadow: `0 8px 16px -4px ${THEME_COLORS.primary}`,
+                  background:"white", 
+                  display: "flex", 
                 }}
               >
                 <GroupIcon sx={{ fontSize: 24 }} />
@@ -286,12 +284,12 @@ export default function CreataMultiSignTx() {
                     label="ZENITH"
                     size="small"
                     sx={{
-                      height: 22,
-                      fontSize: "11px",
-                      fontWeight: 700,
+                      height: 18,
+                      fontSize: "8px",
+                      fontWeight: 600,
                       letterSpacing: "0.05em",
-                      bgcolor: "rgba(1, 62, 183, 0.1)",
-                      color: THEME_COLORS.primary,
+                      bgcolor: "rgba(1, 62, 183, .7)",
+                      color: "white",
                       borderRadius: "6px",
                     }}
                   />
@@ -383,7 +381,7 @@ export default function CreataMultiSignTx() {
                   }}
                 >
                   <TimelineIcon
-                    sx={{ fontSize: 18, color: THEME_COLORS.primary }}
+                    sx={{ fontSize: 18, color: "black" }}
                   />
                   {typeof status === "string" ? status : "Ready"}
                 </Typography>

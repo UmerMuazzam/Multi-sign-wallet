@@ -1,4 +1,4 @@
-import  { useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Box,
@@ -10,7 +10,7 @@ import {
   IconButton,
   Stack,
   Collapse,
-  useTheme, 
+  useTheme,
 } from "@mui/material";
 
 // MUI Icons
@@ -78,7 +78,7 @@ export default function Navigation() {
                   width: 42,
                   height: 42,
                   borderRadius: "12px",
-                  background: `linear-gradient(135deg, ${THEME_COLORS.primary}, #00B8EC)`,
+                  background: THEME_COLORS.primary,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -94,9 +94,10 @@ export default function Navigation() {
                   variant="h6"
                   sx={{
                     fontWeight: 700,
+                    fontSize: "18px",
+                    letterSpacing: "1.82px",
                     color: "#0f172a",
-                    lineHeight: 1,
-                    letterSpacing: "-0.02em",
+                    lineHeight: 1, 
                   }}
                 >
                   CREATACHAIN

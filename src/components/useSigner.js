@@ -24,7 +24,7 @@ export const useSigner = () => {
   const [signature, setSignature] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(
-    "Enter your mnemonic and unsigned transaction"
+    "Enter your mnemonic"
   );
   const [toast, setToast] = useState(null);
 

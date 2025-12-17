@@ -88,7 +88,7 @@ export const TransactionCreator = ({
             p: 1,
             borderRadius: "10px",
             bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.primary,
+            color: "black",
             display: "flex",
           }}
         >
@@ -160,7 +160,7 @@ export const TransactionCreator = ({
           }}
         >
           <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-            <LockIcon sx={{ color: THEME_COLORS.primary, fontSize: 18 }} />
+            <LockIcon sx={{ color: "black", fontSize: 18 }} />
             <Typography variant="body2" fontWeight={600} fontSize={"16px"} color={THEME_COLORS.title}>
               Secure Export
             </Typography>
