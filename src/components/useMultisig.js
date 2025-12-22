@@ -185,7 +185,7 @@ export const useMultisig = () => {
             },
           },
         ],
-        memo: "",
+        memo: "Multi sign tx",
         multisig_pubkey: multisigPubkeyData,
       };
 

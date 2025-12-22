@@ -158,7 +158,9 @@ export const useSigner = () => {
         to: parsedTx.msgs[0].value.to_address,
         from: parsedTx.msgs[0].value.from_address,
         amount: parsedTx.msgs[0].value.amount[0].amount,
+        memo: parsedTx.memo || "",
       };
+ 
 
       const res = await window.creatachain.request({
         method: "zenith_signTx",

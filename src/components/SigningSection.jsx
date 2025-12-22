@@ -45,7 +45,7 @@ export const SigningSection = ({
             p: 1,
             borderRadius: "10px",
             bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.primary,
+            color: THEME_COLORS.title,
             display: "flex",
           }}
         >
