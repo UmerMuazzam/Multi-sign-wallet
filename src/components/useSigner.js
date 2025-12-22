@@ -1,236 +1,185 @@
-// hooks/useSigner.js
-import { useState } from "react";
-import { Secp256k1HdWallet } from "@creatajs/amino";
-import { SigningCreataClient } from "@creatajs/stargate";
-import { toBase64 } from "@creatajs/encoding";
-import { stringToPath } from "@creatajs/crypto";
+import { useState, useEffect } from "react";
 import CryptoJS from "crypto-js";
 
-const aminoToProto = (msg) => ({
-  typeUrl: "/creata.bank.v1beta1.MsgSend",
-  value: {
-    fromAddress: msg.value.from_address,
-    toAddress: msg.value.to_address,
-    amount: msg.value.amount,
-  },
-});
-
 export const useSigner = () => {
-  const [mnemonic, setMnemonic] = useState("");
   const [unsignedTxJson, setUnsignedTxJson] = useState("");
   const [parsedTx, setParsedTx] = useState(null);
-  const [wallet, setWallet] = useState(null);
   const [walletAddress, setWalletAddress] = useState("");
   const [signature, setSignature] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState(
-    "Enter your mnemonic"
-  );
+
+  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState("Checking wallet connection...");
   const [toast, setToast] = useState(null);
 
-  // Encryption State
   const [isEncrypted, setIsEncrypted] = useState(false);
   const [encryptedContent, setEncryptedContent] = useState(null);
   const [decryptionPassword, setDecryptionPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const showToast = (type, message, duration = 4000) => {
+  // --- Helpers ---
+  const showToast = (type, message) => {
     setToast({ type, message });
-    setTimeout(() => setToast(null), duration);
+    setTimeout(() => setToast(null), 4000);
   };
 
-  const loadWallet = async () => {
-    if (!mnemonic.trim()) {
-      setStatus("❌ Please enter your mnemonic");
-      showToast("error", "Mnemonic is required");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setStatus("Loading wallet from mnemonic...");
-
-      const pathString = `m/44'/118'/0'/0/0`;
-      const hdPath = stringToPath(pathString);
-      const walletInstance = await Secp256k1HdWallet.fromMnemonic(
-        mnemonic.trim(),
-        {
-          prefix: "creata",
-          hdPaths: [hdPath],
-        }
-      );
-
-      const [account] = await walletInstance.getAccounts();
-      setWallet(walletInstance);
-      setWalletAddress(account.address);
-      setStatus(`✓ Wallet loaded: ${account.address}`);
-      showToast("success", `Wallet loaded successfully!`);
-    } catch (error) {
-      setStatus(`❌ Error loading wallet: ${error.message}`);
-      showToast("error", `Failed to load wallet: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
+  const updateStatus = (msg, type = null) => {
+    setStatus(msg);
+    if (type) showToast(type, msg);
   };
 
-  const validateAndSetTx = (txObj) => {
+  // --- Connectivity ---
+  const connectWallet = async (isAuto = false) => {
+    if (!window.creatachain)
+      return !isAuto && updateStatus("Extension not found", "error");
+
     try {
-      if (
-        !txObj.chain_id ||
-        !txObj.account_number ||
-        !txObj.sequence ||
-        !txObj.fee ||
-        !txObj.msgs
-      ) {
-        throw new Error("Invalid transaction format. Missing required fields.");
+      if (!isAuto) {
+        setLoading(true);
+        setStatus("Connecting...");
       }
-      setParsedTx(txObj);
-      setUnsignedTxJson(JSON.stringify(txObj, null, 2));
-      setIsEncrypted(false);
-      setStatus("✓ Transaction decrypted, validated and ready to sign!");
-      showToast("success", "Transaction ready to sign");
-    } catch (e) {
-      throw e;
+
+      const res = await window.creatachain.request({
+        method: "requestAccounts",
+      });
+      const accounts = res.accounts || res;
+
+      if (accounts?.[0]) {
+        const addr = accounts[0].address || accounts[0];
+        setWalletAddress(addr);
+        setStatus(`✓ Connected: ${addr}`);
+        if (!isAuto) showToast("success", "Wallet connected!");
+      } else throw new Error("No accounts found");
+    } catch (err) {
+      if (!isAuto) updateStatus(`Connection failed: ${err.message}`, "error");
+    } finally {
+      if (!isAuto) setLoading(false);
     }
+  };
+
+  const disconnectWallet = async () => {
+    try {
+      if (window.creatachain) await window.creatachain.disconnect();
+      setWalletAddress("");
+      setSignature(null);
+      updateStatus("Wallet disconnected", "info");
+    } catch (e) {
+      showToast("error", "Disconnect failed");
+    }
+  };
+
+  useEffect(() => {
+    setTimeout(async () => {
+      if (window.creatachain && (await window.creatachain.isConnected()))
+        connectWallet(true);
+      else setStatus("Please connect your wallet");
+      setLoading(false);
+    }, 500);
+  }, []);
+
+  // --- Parsing & Encryption ---
+  const validateAndSetTx = (tx) => {
+    if (
+      !tx.chain_id ||
+      !tx.account_number ||
+      !tx.sequence ||
+      !tx.fee ||
+      !tx.msgs
+    )
+      throw new Error("Invalid transaction format");
+    setParsedTx(tx);
+    setUnsignedTxJson(JSON.stringify(tx, null, 2));
+    setIsEncrypted(false);
+    updateStatus("✓ Ready to sign!", "success");
   };
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setParsedTx(null);
     setIsEncrypted(false);
     setEncryptedContent(null);
-    setDecryptionPassword("");
 
     try {
       const text = await file.text();
       setUnsignedTxJson(text);
-      showToast("success", "File uploaded successfully!");
+      const json = JSON.parse(text);
 
-      try {
-        const json = JSON.parse(text);
-        if (json.ciphertext && json.algo === "AES") {
-          setIsEncrypted(true);
-          setEncryptedContent(json.ciphertext);
-          setStatus("🔒 Encrypted file detected. Please enter password.");
-          showToast("info", "File is encrypted. Password required.");
-          return;
-        }
+      if (json.ciphertext && json.algo === "AES") {
+        setIsEncrypted(true);
+        setEncryptedContent(json.ciphertext);
+        updateStatus("🔒 Encrypted file. Enter password.", "info");
+      } else {
         validateAndSetTx(json);
-      } catch (parseError) {
-        if (parseError.message.includes("Invalid transaction format")) {
-          setStatus(`❌ Invalid Format: ${parseError.message}`);
-          showToast("error", parseError.message);
-        } else {
-          setStatus(`❌ Error parsing JSON: ${parseError.message}`);
-          showToast("error", "Invalid JSON file");
-        }
       }
-    } catch (error) {
-      showToast("error", `Failed to read file: ${error.message}`);
+    } catch (err) {
+      updateStatus(`Error: ${err.message}`, "error");
     }
   };
 
   const decryptTransaction = () => {
-    if (!decryptionPassword) {
-      showToast("error", "Please enter the password");
-      return;
-    }
+    if (!decryptionPassword) return showToast("error", "Enter password");
     try {
       const bytes = CryptoJS.AES.decrypt(encryptedContent, decryptionPassword);
-      const originalText = bytes.toString(CryptoJS.enc.Utf8);
-      if (!originalText) throw new Error("Wrong password or corrupted file");
-      const tx = JSON.parse(originalText);
-      validateAndSetTx(tx);
-    } catch (error) {
-      setStatus("❌ Decryption failed. Wrong password?");
-      showToast("error", "Decryption failed. Check password.");
+      const str = bytes.toString(CryptoJS.enc.Utf8);
+      if (!str) throw new Error("Bad password");
+      validateAndSetTx(JSON.parse(str));
+    } catch {
+      updateStatus("Decryption failed", "error");
     }
   };
 
   const parseTransactionManual = () => {
-    if (!unsignedTxJson.trim()) {
-      setStatus("❌ Please paste the unsigned transaction JSON");
-      showToast("error", "Transaction JSON is required");
-      return;
-    }
+    if (!unsignedTxJson.trim())
+      return updateStatus("Paste JSON first", "error");
     try {
       const tx = JSON.parse(unsignedTxJson);
-      if (tx.ciphertext && tx.algo === "AES") {
-        setIsEncrypted(true);
-        setEncryptedContent(tx.ciphertext);
-        setStatus("🔒 Encrypted content detected. Please enter password.");
-        return;
-      }
-      validateAndSetTx(tx);
-    } catch (error) {
-      setStatus(`❌ Error parsing transaction: ${error.message}`);
-      showToast("error", `Invalid JSON: ${error.message}`);
-      setParsedTx(null);
+      tx.ciphertext
+        ? (setIsEncrypted(true), setEncryptedContent(tx.ciphertext))
+        : validateAndSetTx(tx);
+    } catch (e) {
+      updateStatus(`Invalid JSON: ${e.message}`, "error");
     }
   };
 
+  // --- Signing ---
   const signTransaction = async () => {
-    if (!wallet) {
-      setStatus("❌ Please load your wallet first");
-      showToast("error", "Wallet not loaded");
-      return;
-    }
-    if (!parsedTx) {
-      setStatus("❌ Please parse the transaction first");
-      showToast("error", "Transaction not parsed");
-      return;
-    }
+    if (!walletAddress || !parsedTx)
+      return updateStatus("Connect wallet & parse TX first", "error");
+    if (!window.creatachain) return showToast("error", "Extension missing");
 
     try {
       setLoading(true);
-      setStatus("Signing transaction...");
-      showToast("info", "Signing in progress...");
+      setStatus("Approve in extension...");
 
-      const client = await SigningCreataClient.offline(wallet);
-      const { bodyBytes, signatures } = await client.sign(
-        walletAddress,
-        parsedTx.msgs.map(aminoToProto),
-        parsedTx.fee,
-        parsedTx.memo || "",
-        {
-          accountNumber: parseInt(parsedTx.account_number),
-          sequence: parseInt(parsedTx.sequence),
-          chainId: parsedTx.chain_id,
-        }
-      );
-
-      console.log("walletAddress", walletAddress);
-      console.log("msgs", parsedTx.msgs.map(aminoToProto));
-      console.log("fee", parsedTx.fee);
-      console.log("parsedTx", parsedTx.memo);
-      console.log("signer data", {
-        accountNumber: parseInt(parsedTx.account_number),
-        sequence: parseInt(parsedTx.sequence),
-        chainId: parsedTx.chain_id,
-      });
-
-      console.log("bodyBytes", bodyBytes);
-      console.log("signatures", signatures);
-
-      const signatureData = {
-        signer: walletAddress,
-        signature: toBase64(signatures[0]),
-        bodyBytes: toBase64(bodyBytes),
-        pub_key: (await wallet.getAccounts())[0].pubkey,
-        pub_key_base64: toBase64((await wallet.getAccounts())[0].pubkey),
+      // Structure params specifically for the extension logic
+      const params = {
+        to: parsedTx.msgs[0].value.to_address,
+        from: parsedTx.msgs[0].value.from_address,
+        amount: parsedTx.msgs[0].value.amount[0].amount,
       };
 
-      setSignature(signatureData);
-      setStatus(`✓ Transaction signed successfully by ${walletAddress}`);
-      showToast(
-        "success",
-        "🎉 Transaction signed! You can now download or copy the signature."
-      );
-    } catch (error) {
-      setStatus(`❌ Error signing transaction: ${error.message}`);
-      showToast("error", `Signing failed: ${error.message}`);
+      const res = await window.creatachain.request({
+        method: "zenith_signTx",
+        params: params,
+      });
+
+      console.log("res >>>>", res);
+
+      if (res?.success && res?.signedData) {
+        const pk = res.signedData.pub_key;
+
+        // Ensure pub_key is converted from object {0:3, 1:200} to array [3, 200]
+        setSignature({
+          ...res.signedData,
+          pub_key:
+            typeof pk === "object" && !Array.isArray(pk)
+              ? Object.values(pk)
+              : pk,
+        });
+        updateStatus("✓ Transaction signed!", "success");
+      } else throw new Error(res?.message || "Signing failed");
+    } catch (err) {
+      updateStatus(`Signing failed: ${err.message}`, "error");
     } finally {
       setLoading(false);
     }
@@ -238,42 +187,50 @@ export const useSigner = () => {
 
   const downloadSignature = () => {
     if (!signature) return;
-    const dataStr = JSON.stringify(signature, null, 2);
-    const dataBlob = new Blob([dataStr], { type: "application/json" });
-    const url = URL.createObjectURL(dataBlob);
+
+    // Use the 'signer' field from the signature object for the filename
+    const signerAddress = signature.signer || "unknown";
+
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(signature, null, 2)], {
+        type: "application/json",
+      })
+    );
+
     const link = document.createElement("a");
     link.href = url;
-    link.download = `signature-${signature.signer}.json`;
+    link.download = `signed-tx-${signerAddress}.json`;
+
     link.click();
     URL.revokeObjectURL(url);
-    showToast("success", "Signature downloaded!");
+    showToast("success", "Downloaded!");
   };
 
   const copySignature = () => {
-    if (!signature) return;
-    navigator.clipboard.writeText(JSON.stringify(signature, null, 2));
-    showToast("success", "Signature copied to clipboard!");
+    if (signature) {
+      navigator.clipboard.writeText(JSON.stringify(signature, null, 2));
+      showToast("success", "Copied!");
+    }
   };
 
   return {
-    mnemonic,
-    setMnemonic,
     unsignedTxJson,
     setUnsignedTxJson,
     parsedTx,
     setParsedTx,
-    wallet,
     walletAddress,
     signature,
     loading,
     status,
     toast,
+    setToast,
     isEncrypted,
     decryptionPassword,
     setDecryptionPassword,
     showPassword,
     setShowPassword,
-    loadWallet,
+    connectWallet: () => connectWallet(false),
+    disconnectWallet,
     handleFileUpload,
     decryptTransaction,
     parseTransactionManual,

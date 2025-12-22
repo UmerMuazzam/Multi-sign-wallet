@@ -10,195 +10,170 @@ const REST = "https://node.testnet.creatachain.com";
 const RPC = "https://testnet.zen.ry.srv.creatachain.com";
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
 
-// Helpers
 const pubkeySecp = (key) => ({ type: "augusteum/PubKeySecp256k1", value: key });
+
+// HELPER: Safely format balance
 export const formatBal = (b) =>
-  b?.length ? (parseInt(b[0]?.amount || 0) / 1e6).toFixed(6) : null;
+  b && b.length > 0
+    ? (parseInt(b[0]?.amount || 0) / 1e6).toFixed(6)
+    : "0.000000";
 
 export const useMultisig = () => {
-  // Config State
+  // --- State ---
   const [totalSigners, setTotalSigners] = useState(3);
   const [threshold, setThreshold] = useState(2);
 
-  // Participants State
-  const [participants, setParticipants] = useState([
-    { address: "", pubKey: "", balance: null },
-    { address: "", pubKey: "", balance: null },
-    { address: "", pubKey: "", balance: null },
-  ]);
+  const [participants, setParticipants] = useState(
+    Array(3).fill({ address: "", pubKey: "", balance: [] })
+  );
 
   const [status, setStatus] = useState("Configure participants to start");
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("generate");
+  const [toast, setToast] = useState(null);
+
   const [multisigAddr, setMultisigAddr] = useState("");
   const [multisigPubkeyData, setMultisigPubkeyData] = useState(null);
-  const [unsignedTx, setUnsignedTx] = useState(null);
-  const [signedTxs, setSignedTxs] = useState([]);
-  const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
-  const [amount, setAmount] = useState("1000");
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [toast, setToast] = useState(null);
   const [multisigBalance, setMultisigBalance] = useState([]);
 
-  // Encryption State
+  const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
+  const [amount, setAmount] = useState("1000");
+  const [unsignedTx, setUnsignedTx] = useState(null);
+  const [signedTxs, setSignedTxs] = useState([]);
+
+  const [showConfetti, setShowConfetti] = useState(false);
   const [encPassword, setEncPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // --- Effects ---
+  // --- Helpers ---
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
+  };
 
+  const updateStatus = (msg, type = null) => {
+    setStatus(msg);
+    if (type) showToast(type, msg);
+  };
+
+  // Adjust participants array when totalSigners changes
   useEffect(() => {
     setParticipants((prev) => {
-      const currentLen = prev.length;
-      if (totalSigners > currentLen) {
-        const newItems = Array(totalSigners - currentLen).fill({
-          address: "",
-          pubKey: "",
-          balance: null,
-        });
-        return [...prev, ...newItems];
-      } else if (totalSigners < currentLen) {
-        return prev.slice(0, totalSigners);
+      if (totalSigners > prev.length) {
+        return [
+          ...prev,
+          ...Array(totalSigners - prev.length).fill({
+            address: "",
+            pubKey: "",
+            balance: [],
+          }),
+        ];
       }
-      return prev;
+      return prev.slice(0, totalSigners);
     });
-
-    if (threshold > totalSigners) {
-      setThreshold(totalSigners);
-    }
+    if (threshold > totalSigners) setThreshold(totalSigners);
   }, [totalSigners, threshold]);
-
-  // --- Helpers & API ---
 
   const fetchBalance = async (addr) => {
     try {
-      const res = await fetch(`${REST}/creata/bank/v1beta1/balances/${addr}`);
-      const data = res.ok ? await res.json() : {};
-      return data.balances || [];
+      return (
+        (
+          await (
+            await fetch(`${REST}/creata/bank/v1beta1/balances/${addr}`)
+          ).json()
+        ).balances || []
+      );
     } catch {
       return [];
     }
   };
 
-  const updateParticipant = (index, field, value) => {
+  const fetchAccountInfo = async (addr) => {
+    const res = await fetch(`${REST}/creata/auth/v1beta1/accounts/${addr}`);
+    if (!res.ok) throw new Error("Account not found");
+    const data = await res.json();
+    return (
+      data.account?.base_account ||
+      data.account ||
+      data.result?.value ||
+      data.result
+    );
+  };
+
+  const updateParticipant = (idx, field, val) => {
     setParticipants((prev) => {
-      const newArr = [...prev];
-      newArr[index] = { ...newArr[index], [field]: value };
+      const n = [...prev];
+      n[idx] = { ...n[idx], [field]: val };
       if (field === "address") {
-        newArr[index].pubKey = "";
-        newArr[index].balance = null;
+        n[idx].pubKey = "";
+        n[idx].balance = [];
       }
-      return newArr;
+      return n;
     });
   };
 
-  const fetchPubKeyFromChain = async (index) => {
-    const address = participants[index].address;
-    if (!address) return;
-
+  const fetchPubKeyFromChain = async (idx) => {
+    const addr = participants[idx].address;
+    if (!addr) return;
     try {
       setLoading(true);
-      setStatus(`Fetching pubkey for ${address}...`);
+      setStatus(`Fetching ${addr}...`);
+      const acc = await fetchAccountInfo(addr);
+      if (!acc?.pub_key?.key) throw new Error("Pubkey not revealed on chain");
 
-      const res = await fetch(
-        `${REST}/creata/auth/v1beta1/accounts/${address}`
-      );
-      if (!res.ok) throw new Error("Account not found on chain");
-
-      const data = await res.json();
-      const accountInfo =
-        data.account?.base_account ||
-        data.account ||
-        data.result?.value ||
-        data.result;
-
-      if (!accountInfo?.pub_key?.key) {
-        throw new Error(
-          "No transaction history found, do atleast one tx (Pubkey not revealed)"
-        );
-      }
-
-      const pubKeyBase64 = accountInfo.pub_key.key;
-      const balances = await fetchBalance(address);
-
-      setParticipants((prev) => {
-        const newArr = [...prev];
-        newArr[index] = {
-          ...newArr[index],
-          pubKey: pubKeyBase64,
-          balance: balances,
-        };
-        return newArr;
+      const bal = await fetchBalance(addr);
+      setParticipants((p) => {
+        const n = [...p];
+        n[idx] = { ...n[idx], pubKey: acc.pub_key.key, balance: bal };
+        return n;
       });
-
-      setStatus(`✓ Pubkey fetched for participant ${index + 1}`);
-      setToast({ type: "success", message: "✓ Pubkey fetched successfully" });
-      setTimeout(() => setToast(null), 3000);
-    } catch (error) {
-      setToast({ type: "error", message: error.message });
-      setStatus(`❌ Error: ${error.message}`);
-      setTimeout(() => setToast(null), 4000);
+      updateStatus(`✓ Pubkey fetched for #${idx + 1}`, "success");
+    } catch (e) {
+      updateStatus(e.message, "error");
     } finally {
       setLoading(false);
     }
   };
 
+  // --- Actions ---
   const createMultisig = useCallback(async () => {
-    const missingInfo = participants.some((p) => !p.address || !p.pubKey);
-    if (missingInfo)
-      return setStatus("❌ Fetch pubkeys for all participants first");
-
-    const uniqueAddrs = new Set(participants.map((p) => p.address));
-    if (uniqueAddrs.size !== participants.length)
-      return setStatus("❌ Addresses must be unique");
+    if (participants.some((p) => !p.address || !p.pubKey))
+      return updateStatus("Missing pubkeys", "error");
+    if (
+      new Set(participants.map((p) => p.address)).size !== participants.length
+    )
+      return updateStatus("Duplicate addresses", "error");
 
     try {
       setLoading(true);
-      setToast({ type: "info", message: "Creating multisig address..." });
-
-      const pubKeyObjects = participants.map((p) => pubkeySecp(p.pubKey));
-
-      const multisigPubkey = {
+      const pubkeys = participants.map((p) => pubkeySecp(p.pubKey));
+      const msPub = {
         type: "augusteum/PubKeyMultisigThreshold",
-        value: {
-          threshold: String(threshold),
-          pubkeys: pubKeyObjects,
-        },
+        value: { threshold: String(threshold), pubkeys },
       };
 
-      const address = pubkeyToAddress(multisigPubkey, "creata");
-      setMultisigPubkeyData(multisigPubkey);
-      setMultisigAddr(address);
-
-      const bal = await fetchBalance(address);
-      setMultisigBalance(bal);
-
-      setStatus(`✓ Multisig (${threshold}-of-${totalSigners}): ${address}`);
-      setToast({ type: "success", message: "🎉 Multisig created!" });
-      setTimeout(() => setToast(null), 4000);
+      const addr = pubkeyToAddress(msPub, "creata");
+      setMultisigPubkeyData(msPub);
+      setMultisigAddr(addr);
+      setMultisigBalance(await fetchBalance(addr));
+      updateStatus(`✓ Multisig Created: ${addr}`, "success");
     } catch (e) {
-      setStatus(`❌ ${e.message}`);
+      updateStatus(e.message, "error");
     } finally {
       setLoading(false);
     }
-  }, [participants, threshold, totalSigners]);
+  }, [participants, threshold]);
 
   const generateTx = async () => {
-    if (!multisigAddr) return setStatus("❌ Create multisig first");
+    if (!multisigAddr) return updateStatus("Create multisig first", "error");
     try {
       setLoading(true);
-      const res = await fetch(`${REST}/auth/accounts/${multisigAddr}`);
-      const data = await res.json();
-
-      if (!data.result && !data.account)
-        return setStatus("❌ Account not found. Send tokens first!");
-
-      const v =
-        data.result?.value || data.account?.base_account || data.result || {};
+      const acc = await fetchAccountInfo(multisigAddr).catch(() => ({}));
 
       const txDoc = {
         chain_id: CHAIN_ID,
-        account_number: String(v.account_number || "0"),
-        sequence: String(v.sequence || "0"),
+        account_number: String(acc.account_number || "0"),
+        sequence: String(acc.sequence || "0"),
         fee: { amount: [{ denom: "ucta", amount: "0" }], gas: "200000" },
         msgs: [
           {
@@ -211,225 +186,180 @@ export const useMultisig = () => {
           },
         ],
         memo: "",
+        multisig_pubkey: multisigPubkeyData,
       };
+
       setUnsignedTx(txDoc);
-      setStatus("✓ Transaction generated!");
-      setToast({ type: "success", message: "✓ Transaction generated!" });
-      setTimeout(() => setToast(null), 4000);
+      updateStatus("✓ Transaction generated!", "success");
     } catch (e) {
-      setStatus(`❌ ${e.message}`);
+      updateStatus(e.message, "error");
     } finally {
       setLoading(false);
     }
   };
 
-  const copyUnsignedTx = () => {
-    if (!unsignedTx) return;
-    navigator.clipboard.writeText(JSON.stringify(unsignedTx, null, 2));
-    setToast({ type: "success", message: "✓ Copied to clipboard!" });
-    setTimeout(() => setToast(null), 3000);
-  };
-
-  const downloadUnsignedTx = () => {
-    if (!unsignedTx) return;
-    if (!encPassword) {
-      setToast({
-        type: "error",
-        message: "⚠️ Please enter a password to encrypt",
-      });
-      setStatus("⚠️ Password required for secure download");
-      return;
-    }
-
-    try {
-      const jsonString = JSON.stringify(unsignedTx, null, 2);
-      const encrypted = CryptoJS.AES.encrypt(
-        jsonString,
-        encPassword
-      ).toString();
-      const fileContent = JSON.stringify({
-        algo: "AES",
-        ciphertext: encrypted,
-      });
-
-      const dataBlob = new Blob([fileContent], { type: "application/json" });
-      const url = URL.createObjectURL(dataBlob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `unsigned-tx-${multisigAddr.substring(0, 8)}.enc.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-
-      setToast({ type: "success", message: "🔒 Encrypted file downloaded!" });
-      setStatus("✓ Downloaded encrypted transaction");
-    } catch (e) {
-      setToast({ type: "error", message: "Encryption failed" });
-      console.error(e);
-    }
-  };
-
-  const handleSignatureUpload = async (event) => {
-    const files = Array.from(event.target.files);
+  const handleSignatureUpload = async (e) => {
+    const files = Array.from(e.target.files);
     if (!files.length) return;
-
     try {
       setLoading(true);
-      const newSignatures = [];
-
+      const newSigs = [];
       for (const file of files) {
-        const text = await file.text();
-        const sigData = JSON.parse(text);
+        const json = JSON.parse(await file.text());
+        // Accepts both "signer" (from useSigner) and "address"
+        const signerAddr = json.signer || json.address;
 
-        if (!sigData.signer || !sigData.signature || !sigData.bodyBytes)
-          continue;
-
-        if (signedTxs.find((s) => s.signer === sigData.signer)) {
-          setToast({ type: "error", message: "Signer already uploaded" });
-          continue;
-        }
-
-        if (signedTxs.find((s) => s.signature === sigData.signature)) {
-          setToast({
-            type: "error",
-            message: "This signature already uploaded",
+        if (!signerAddr || !json.signature || !json.bodyBytes) continue;
+        
+        if (![...signedTxs, ...newSigs].some((s) => s.signer === signerAddr)) {
+          newSigs.push({
+            signer: signerAddr,
+            signature: json.signature,
+            bodyBytes: json.bodyBytes,
+            pubKey: json.pub_key_base64,
           });
-          continue;
         }
-
-        if (newSignatures.find((s) => s.signature === sigData.signature)) {
-          setToast({
-            type: "error",
-            message: "Duplicate signature in upload batch",
-          });
-          continue;
-        }
-
-        newSignatures.push({
-          signer: sigData.signer,
-          signature: sigData.signature,
-          bodyBytes: sigData.bodyBytes,
-          pubKey: sigData.pub_key_base64,
-        });
       }
-
-      if (newSignatures.length === 0) return;
-
-      setSignedTxs((prev) => [...prev, ...newSignatures]);
-      const currentCount = signedTxs.length + newSignatures.length;
-      setStatus(`✓ Signatures: ${currentCount}/${threshold}`);
-
-      if (currentCount >= threshold) {
-        setToast({ type: "success", message: "🎉 Ready to broadcast!" });
+      if (newSigs.length) {
+        const updated = [...signedTxs, ...newSigs];
+        setSignedTxs(updated);
+        updated.length >= threshold
+          ? updateStatus("🎉 Ready to broadcast!", "success")
+          : updateStatus(
+              `Signatures: ${updated.length}/${threshold}`,
+              "success"
+            );
       }
-    } catch (error) {
-      setStatus(`❌ Error: ${error.message}`);
+    } catch (e) {
+      updateStatus("Invalid file", "error");
     } finally {
       setLoading(false);
-      event.target.value = "";
+      e.target.value = "";
     }
   };
 
   const broadcastTx = useCallback(async () => {
     if (signedTxs.length < threshold)
-      return setStatus(`❌ Need ${threshold} signatures`);
+      return updateStatus(`Need ${threshold} signatures`, "error");
+      
+    if (!multisigPubkeyData || !unsignedTx) 
+      return updateStatus("Missing multisig data or tx", "error");
 
     try {
       setLoading(true);
-      setToast({ type: "info", message: "Broadcasting..." });
-
+      updateStatus("Broadcasting...");
+      
       const client = await SigningCreataClient.connect(RPC);
-      const { account } = await (
-        await fetch(`${REST}/creata/auth/v1beta1/accounts/${multisigAddr}`)
-      ).json();
+      const acc = await fetchAccountInfo(multisigAddr);
 
-      const sigMap = new Map(
-        signedTxs.map((t) => [t.signer, fromBase64(t.signature)])
-      );
-      const bodyBytes = fromBase64(signedTxs[0].bodyBytes);
+      // Create a Map of address -> signature (decoded from base64)
+      const sigMap = new Map();
+      signedTxs.forEach((t) => {
+        sigMap.set(t.signer, fromBase64(t.signature));
+      });
 
+      // Construct the Multisig Transaction
+      // Note: We use the bodyBytes from the first signature. 
+      // All signers must have signed the same bodyBytes for this to work.
       const tx = makeMultisignedTx(
         multisigPubkeyData,
-        +account.sequence,
+        +acc.sequence,
         unsignedTx.fee,
-        bodyBytes,
+        fromBase64(signedTxs[0].bodyBytes),
         sigMap
       );
 
       const res = await client.broadcastTx(TxRaw.encode(tx).finish());
-
-      setStatus({
-        success: true,
-        txHash: res.transactionHash,
-        height: res.height,
-      });
-      setToast({ type: "success", message: "🎉 Transaction successful!" });
-      setShowConfetti(true);
+      
+      if (res.code !== 0) {
+        throw new Error(res.rawLog || res.raw_log || `Error code ${res.code}`);
+      }
 
       setSignedTxs([]);
       setUnsignedTx(null);
-      setTimeout(() => setShowConfetti(false), 5000);
+      setShowConfetti(true);
+      setMultisigBalance(await fetchBalance(multisigAddr));
 
-      const newBal = await fetchBalance(multisigAddr);
-      setMultisigBalance(newBal);
+      setStatus({ txHash: res.transactionHash });
+      showToast("success", "🎉 Transaction successful!");
+
+      setTimeout(() => setShowConfetti(false), 5000);
     } catch (e) {
-      setStatus(`❌ ${e.message}`);
-      setToast({ type: "error", message: e.message });
+      console.error("Broadcast error:", e);
+      updateStatus(`Broadcast failed: ${e.message}`, "error");
     } finally {
       setLoading(false);
     }
   }, [signedTxs, multisigAddr, multisigPubkeyData, unsignedTx, threshold]);
 
   const handleExistingMultisig = async (e) => {
-    const address = e.target.value.trim();
-    setMultisigAddr(address);
-    if (!address) return;
-
-    setStatus("Checking chain data...");
-    setLoading(true);
-
+    const addr = e.target.value.trim();
+    setMultisigAddr(addr);
+    if (!addr) return;
     try {
-      const res = await fetch(
-        `${REST}/creata/auth/v1beta1/accounts/${address}`
-      );
-      const data = await res.json();
-      const account = data.account;
+      setLoading(true);
+      const acc = await fetchAccountInfo(addr);
+      if (!acc?.pub_key) throw new Error("Invalid multisig");
 
-      if (!account || !account.pub_key)
-        throw new Error("Invalid multisig or pubkey not revealed");
+      const pkData = acc.pub_key.value || acc.pub_key;
+      const th = parseInt(pkData.threshold || 2);
+      const keys = pkData.pubkeys || pkData.public_keys || [];
 
-      const chainThreshold = parseInt(
-        account.pub_key.threshold || account.pub_key.value?.threshold || 2
-      );
-      const chainKeys =
-        account.pub_key.public_keys || account.pub_key.value?.pubkeys || [];
-      const chainN = chainKeys.length;
-
-      setTotalSigners(chainN);
-      setThreshold(chainThreshold);
-
-      const multisigPubkey = {
+      setTotalSigners(keys.length);
+      setThreshold(th);
+      setMultisigPubkeyData({
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
-          threshold: String(chainThreshold),
-          pubkeys: chainKeys.map((k) => pubkeySecp(k.key || k.value)),
+          threshold: String(th),
+          pubkeys: keys.map((k) => pubkeySecp(k.key || k.value)),
         },
-      };
-
-      setMultisigPubkeyData(multisigPubkey);
-      const bal = await fetchBalance(address);
-      setMultisigBalance(bal);
-
-      setStatus(`✓ Loaded: ${chainThreshold}-of-${chainN} Multisig`);
-      setToast({ type: "success", message: "Multisig loaded!" });
+      });
+      setMultisigBalance(await fetchBalance(addr));
+      updateStatus(`✓ Loaded Multisig`, "success");
     } catch (err) {
-      setStatus("❌ Failed to load multisig details");
+      updateStatus("Failed to load multisig", "error");
     } finally {
       setLoading(false);
     }
   };
 
+  const copyUnsignedTx = () => {
+    if (unsignedTx) {
+      navigator.clipboard.writeText(JSON.stringify(unsignedTx, null, 2));
+      showToast("success", "Copied!");
+    }
+  };
+
+  const downloadUnsignedTx = () => {
+    if (!unsignedTx) return;
+    if (!encPassword) return updateStatus("Password required", "error");
+
+    try {
+      const ct = CryptoJS.AES.encrypt(
+        JSON.stringify(unsignedTx, null, 2),
+        encPassword
+      ).toString();
+
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify({ algo: "AES", ciphertext: ct })], {
+          type: "application/json",
+        })
+      );
+
+      const link = document.createElement("a");
+      link.href = url;
+      // Appends full multisig address to filename
+      link.download = `unsigned-tx-${multisigAddr}.enc.json`;
+
+      link.click();
+      URL.revokeObjectURL(url);
+      updateStatus("Downloaded", "success");
+    } catch {
+      updateStatus("Encryption failed", "error");
+    }
+  };
+
   return {
-    // State
     totalSigners,
     setTotalSigners,
     threshold,
@@ -459,7 +389,6 @@ export const useMultisig = () => {
     setEncPassword,
     showPassword,
     setShowPassword,
-    // Functions
     fetchPubKeyFromChain,
     createMultisig,
     handleExistingMultisig,

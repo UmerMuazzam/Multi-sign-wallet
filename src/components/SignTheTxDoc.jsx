@@ -1,3 +1,4 @@
+import React from "react";
 import {
   Box,
   Container,
@@ -9,16 +10,16 @@ import {
   Alert,
   Stack,
   GlobalStyles,
-  useTheme,
 } from "@mui/material";
 
-// MUI Icons (replacing Lucide)
-import DescriptionIcon from "@mui/icons-material/Description"; // Replaces FileText
-import TimelineIcon from "@mui/icons-material/Timeline"; // Replaces Activity
+// MUI Icons
+import DescriptionIcon from "@mui/icons-material/Description";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
+// CHECK IMPORT PATH: Ensure this points to your hooks folder
 import { useSigner } from "./useSigner";
 
 // Import your split components
@@ -126,12 +127,15 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
 
 export default function SignTheTxDoc() {
   const hookData = useSigner();
-  const { toast, status, setToast } = hookData; // Assuming setToast exists to clear alerts
-  const theme = useTheme();
+  // Note: 'setToast' is currently NOT returned by your hook.
+  // It is destructured here safely, but close actions won't work unless added to the hook return.
+  const { toast, status, setToast } = hookData;
 
   const handleCloseToast = (event, reason) => {
     if (reason === "clickaway") return;
-    if (setToast) setToast(null);
+    if (typeof setToast === "function") {
+      setToast(null);
+    }
   };
 
   return (
@@ -218,8 +222,8 @@ export default function SignTheTxDoc() {
           elevation={0}
           sx={{
             p: { xs: 1, sm: 3 },
-            borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.3)", // Slight translucency
+            borderRadius: "24px",
+            bgcolor: "rgba(255, 255, 255, 0.3)",
             backdropFilter: "blur(20px)",
             boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)",
             border: "1px solid rgba(255, 255, 255, 0.8)",
@@ -253,7 +257,7 @@ export default function SignTheTxDoc() {
                       fontWeight: 700,
                       fontSize: "16px",
                       lineHeight: 1,
-                      color: THEME_COLORS.title, // #212529
+                      color: THEME_COLORS.title,
                     }}
                   >
                     CREATACHAIN
@@ -294,7 +298,7 @@ export default function SignTheTxDoc() {
                       fontSize: "11px",
                     }}
                   >
-                    Offline Signing 
+                    Extension Signing
                   </Typography>
                 </Stack>
               </Box>
@@ -305,7 +309,7 @@ export default function SignTheTxDoc() {
               sx={{
                 px: 2.5,
                 py: 1,
-                borderRadius: "50px", // Pill shape
+                borderRadius: "50px",
                 border: "1px solid",
                 bgcolor: "white",
                 borderColor: "#e2e8f0",
@@ -327,15 +331,14 @@ export default function SignTheTxDoc() {
                   whiteSpace: "normal",
                 }}
               >
-                <TimelineIcon
-                  sx={{ fontSize: 18, color: "black" }}
-                />
+                <TimelineIcon sx={{ fontSize: 18, color: "black" }} />
                 {status || "Waiting for input..."}
               </Typography>
             </Box>
           </Stack>
 
           {/* Sub-Components Stack */}
+          {/* hookData passes: connectWallet, walletAddress, handleFileUpload, etc. */}
           <Stack spacing={4}>
             <WalletLoader {...hookData} Btn={Btn} />
             <TransactionUploader {...hookData} Btn={Btn} />

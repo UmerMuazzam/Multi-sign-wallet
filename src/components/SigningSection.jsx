@@ -2,7 +2,7 @@ import { Box, Typography, Stack } from "@mui/material";
 
 // MUI Icons
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import BorderColorIcon from "@mui/icons-material/BorderColor"; // Icon for "Signing"
+import BorderColorIcon from "@mui/icons-material/BorderColor";
 
 // --- Theme Constants ---
 const THEME_COLORS = {
@@ -13,22 +13,23 @@ const THEME_COLORS = {
 };
 
 export const SigningSection = ({
-  wallet,
+  walletAddress, // Changed from 'wallet' to 'walletAddress'
   parsedTx,
   signTransaction,
   loading,
   signature,
   Btn,
 }) => {
-  if (!wallet || !parsedTx) return null;
+  // Update check: Ensure wallet is connected (address exists) and TX is parsed
+  if (!walletAddress || !parsedTx) return null;
 
   return (
     <Box
       sx={{
         bgcolor: "white",
-        borderRadius: "12px", // Requested Border Radius
+        borderRadius: "12px",
         border: `1px solid ${THEME_COLORS.border}`,
-        p: { xs: 1, sm: 2 },
+        p: { xs: 1, sm: 2.4 },
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
         "@keyframes slideIn": {
@@ -48,18 +49,21 @@ export const SigningSection = ({
             display: "flex",
           }}
         >
-          {/* Using Pen icon for signing context, or stick to Check if preferred */}
           <BorderColorIcon fontSize="small" />
         </Box>
-        <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
+        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
           Step 3: Sign Transaction
         </Typography>
       </Stack>
 
+      <Typography variant="body2" color="text.secondary" mb={2} fontSize="13px">
+        Request signature from the connected extension for address: <b>{walletAddress}</b>
+      </Typography>
+
       <Btn
         onClick={signTransaction}
-        disabled={loading || signature}
-        color="brand" // Using the #013eb7 brand color
+        disabled={loading || !!signature}
+        color={!!signature ? "green" : "brand"}
         icon={CheckCircleIcon}
       >
         {signature ? "✓ Transaction Signed" : "Sign Transaction"}

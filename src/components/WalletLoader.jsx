@@ -1,7 +1,9 @@
-import { Box, Typography, Stack, TextField } from "@mui/material";
+import { Box, Typography, Stack } from "@mui/material";
 
 // MUI Icons
-import VpnKeyIcon from "@mui/icons-material/VpnKey";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import LinkIcon from "@mui/icons-material/Link";
+import LogoutIcon from "@mui/icons-material/Logout"; // Import Logout Icon
 
 // --- Theme Constants ---
 const THEME_COLORS = {
@@ -14,20 +16,31 @@ const THEME_COLORS = {
 };
 
 export const WalletLoader = ({
-  mnemonic,
-  setMnemonic,
-  loadWallet,
+  connectWallet,
+  disconnectWallet, // <--- Receive disconnect function
   loading,
-  wallet,
   walletAddress,
   Btn,
 }) => {
+  // Helper to determine button text
+  const getButtonLabel = () => {
+    if (walletAddress) {
+      return `Disconnect: ${walletAddress.slice(0, 8)}...${walletAddress.slice(
+        -4
+      )}`;
+    }
+    if (loading) {
+      return "Checking Connection...";
+    }
+    return "Connect Extension";
+  };
+
   return (
     <Box
       sx={{
         bgcolor: "white",
         p: { xs: 1, sm: 2.4 },
-        borderRadius: "12px", // Requested Border Radius
+        borderRadius: "12px",
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
@@ -48,59 +61,43 @@ export const WalletLoader = ({
             display: "flex",
           }}
         >
-          <VpnKeyIcon fontSize="small" />
+          <AccountBalanceWalletIcon fontSize="small" />
         </Box>
-        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
-          Step 1: Load Your Wallet
+        <Typography
+          fontSize={"16px"}
+          fontWeight={600}
+          color={THEME_COLORS.title}
+        >
+          Step 1: Connect Wallet
         </Typography>
       </Stack>
 
-      <Typography variant="body2" fontSize={"13px"} color={THEME_COLORS.textGray} mb={1}>
-        Enter your mnemonic phrase (12 or 24 words) to load your wallet for
-        signing.
+      <Typography
+        variant="body2"
+        fontSize={"13px"}
+        color={THEME_COLORS.textGray}
+        mb={3}
+      >
+        Connect to your Creatachain browser extension to sign transactions
+        securely.
       </Typography>
 
-      {/* Mnemonic Input */}
-      <TextField
-        fullWidth
-        multiline
-        rows={3}
-        placeholder="Enter your mnemonic phrase here..."
-        value={mnemonic}
-        onChange={(e) => setMnemonic(e.target.value)}
-        sx={{
-          mb: 3,
-          "& .MuiOutlinedInput-root": {
-            borderRadius: "8px", // Consistent input radius
-            bgcolor: "white",
-            fontFamily: "monospace",
-            fontSize: "13px",
-            "& fieldset": { borderColor: "#cbd5e1" },
-            "&:hover fieldset": { borderColor: "#94a3b8" },
-            "&.Mui-focused fieldset": {
-              borderColor: THEME_COLORS.primary,
-              borderWidth: 1.5,
-            },
-            "&.Mui-focused": {
-              boxShadow: `0 0 0 4px ${THEME_COLORS.primaryLight}`,
-            },
-          },
-        }}
-      />
-
       <Btn
-        onClick={loadWallet}
-        disabled={loading || wallet}
-        color="brand"
-        icon={VpnKeyIcon}
+        // Toggle action based on connection status
+        onClick={walletAddress ? disconnectWallet : connectWallet}
+        // Only disable if actually processing (loading), allow clicking if connected
+        disabled={loading}
+        // Use 'red' for disconnect, 'brand' for connect
+        color={walletAddress ? "red" : "brand"}
+        icon={
+          walletAddress
+            ? LogoutIcon
+            : loading
+            ? LinkIcon
+            : AccountBalanceWalletIcon
+        }
       >
-        {wallet
-          ? // Truncate address if loaded
-            `✓ Wallet Loaded: ${walletAddress.slice(
-              0,
-              10
-            )}...${walletAddress.slice(-6)}`
-          : "Load Wallet"}
+        {getButtonLabel()}
       </Btn>
     </Box>
   );
