@@ -261,9 +261,18 @@ export const useMultisig = () => {
       // Construct the Multisig Transaction
       // Note: We use the bodyBytes from the first signature. 
       // All signers must have signed the same bodyBytes for this to work.
+
+
+      console.log("multisigPubkeyData",multisigPubkeyData);
+      console.log("sequence",acc.sequence);
+      console.log("fee",unsignedTx.fee);
+      console.log("bodyBytes",fromBase64(signedTxs[0].bodyBytes));
+      console.log("sigMap",sigMap);
+
+
       const tx = makeMultisignedTx(
         multisigPubkeyData,
-        +acc.sequence,
+        acc.sequence,
         unsignedTx.fee,
         fromBase64(signedTxs[0].bodyBytes),
         sigMap
