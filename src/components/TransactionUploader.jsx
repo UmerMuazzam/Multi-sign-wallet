@@ -192,7 +192,7 @@ export const TransactionUploader = ({
                     "& .MuiOutlinedInput-root": {
                       fontSize:'13px',
                       bgcolor: "white",
-                      borderRadius: "12px",
+                      borderRadius: "8px",
                       "& fieldset": { borderColor: "#fdba74" },
                       "&.Mui-focused fieldset": { borderColor: "#f97316" },
                     },
@@ -275,7 +275,7 @@ export const TransactionUploader = ({
 
               <Btn
                 onClick={parseTransactionManual}
-                disabled={loading || !unsignedTxJson.trim()}
+                disabled={loading || !unsignedTxJson?.trim()}
                 color="brand" // Using primary brand color
                 icon={DescriptionIcon}
               >

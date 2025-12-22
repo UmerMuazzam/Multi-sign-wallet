@@ -156,7 +156,7 @@ export const useMultisig = () => {
       setMultisigPubkeyData(msPub);
       setMultisigAddr(addr);
       setMultisigBalance(await fetchBalance(addr));
-      updateStatus(`✓ Multisig Created: ${addr}`, "success");
+      updateStatus(`✓ Multisig : ${addr}`, "success");
     } catch (e) {
       updateStatus(e.message, "error");
     } finally {

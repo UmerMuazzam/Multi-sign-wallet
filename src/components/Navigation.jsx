@@ -17,8 +17,8 @@ import {
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuIcon from "@mui/icons-material/Menu";
-import CloseIcon from "@mui/icons-material/Close";
-import TimelineIcon from "@mui/icons-material/Timeline";
+import CloseIcon from "@mui/icons-material/Close"; 
+import logo from "../assets/logo.svg";
 
 // Shared Theme Constants
 const THEME_COLORS = {
@@ -70,50 +70,26 @@ export default function Navigation() {
               alignItems="center"
               component={Link}
               to="/"
-              spacing={2}
+              spacing={1}
               sx={{ textDecoration: "none" }}
             >
-              <Box
-                sx={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: "12px",
-                  background: THEME_COLORS.primary,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: `0 4px 12px ${THEME_COLORS.primaryLight}`,
-                  transition: "transform 0.2s",
-                  "&:hover": { transform: "scale(1.05)" },
-                }}
-              >
-                <TimelineIcon sx={{ color: "white", fontSize: 24 }} />
-              </Box>
+              <img
+                src={logo}
+                alt="Creatachain Logo"
+                style={{ width: 40, height: 45 }}
+              />
               <Box sx={{ display: "flex", flexDirection: "column" }}>
                 <Typography
                   variant="h6"
                   sx={{
-                    fontWeight: 700,
-                    fontSize: "18px",
+                    fontWeight: 600,
+                    fontSize: "16px",
                     letterSpacing: "1.82px",
-                    color: "#0f172a",
-                    lineHeight: 1, 
+                    color: "rgb(1, 62, 183)",
+                    lineHeight: 1,
                   }}
                 >
                   CREATACHAIN
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontWeight: 700,
-                    color: THEME_COLORS.primary,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    fontSize: "0.65rem",
-                    mt: 0.5,
-                  }}
-                >
-                  MultiSig Hub
                 </Typography>
               </Box>
             </Stack>

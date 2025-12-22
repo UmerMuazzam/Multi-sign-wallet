@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import CryptoJS from "crypto-js";
-import { fromBase64 } from "@creatajs/encoding";
 
 export const useSigner = () => {
   const [unsignedTxJson, setUnsignedTxJson] = useState("");
@@ -68,13 +67,59 @@ export const useSigner = () => {
     }
   };
 
+  // --- Event Listener & Initialization ---
   useEffect(() => {
-    setTimeout(async () => {
-      if (window.creatachain && (await window.creatachain.isConnected()))
-        connectWallet(true);
-      else setStatus("Please connect your wallet");
+    // Handler for account changes
+    const handleAccountsChanged = (accounts) => {
+      // Normalize accounts (handle array or object wrapper)
+      const accs = accounts.accounts || accounts;
+
+      if (accs && accs.length > 0) {
+        const addr = accs[0].address || accs[0];
+        setWalletAddress(addr);
+        setSignature(null); // Clear signature as it belongs to old account
+        updateStatus(`✓ Connected: ${addr}`);
+        showToast("info", "Account changed");
+        setParsedTx(null);
+        setUnsignedTxJson(null);
+      } else {
+        // Empty array usually means disconnect
+        setWalletAddress("");
+        setSignature(null);
+        setStatus("Please connect your wallet");
+      }
+    };
+
+    const init = async () => {
+      if (window.creatachain) {
+        // 1. Setup Listener
+        window.creatachain.on("accountsChanged", handleAccountsChanged);
+
+        // 2. Check initial connection
+        if (await window.creatachain.isConnected()) {
+          connectWallet(true);
+        } else {
+          setStatus("Please connect your wallet");
+        }
+      } else {
+        setStatus("Extension not found");
+      }
       setLoading(false);
-    }, 500);
+    };
+
+    // Delay slightly to ensure extension injection
+    const timer = setTimeout(init, 500);
+
+    // Cleanup listener on unmount
+    return () => {
+      clearTimeout(timer);
+      if (window.creatachain) {
+        window.creatachain.removeListener(
+          "accountsChanged",
+          handleAccountsChanged
+        );
+      }
+    };
   }, []);
 
   // --- Parsing & Encryption ---
@@ -152,15 +197,12 @@ export const useSigner = () => {
       setLoading(true);
       setStatus("Approve in extension...");
 
-      // Structure params specifically for the extension logic
-
       const params = {
         to: parsedTx.msgs[0].value.to_address,
         from: parsedTx.msgs[0].value.from_address,
         amount: parsedTx.msgs[0].value.amount[0].amount,
         memo: parsedTx.memo || "",
       };
- 
 
       const res = await window.creatachain.request({
         method: "zenith_signTx",

@@ -158,7 +158,11 @@ export const MultisigSetup = ({
         >
           <SettingsIcon fontSize="small" />
         </Box>
-        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
+        <Typography
+          fontSize={"16px"}
+          fontWeight={600}
+          color={THEME_COLORS.title}
+        >
           Multisig Configuration
         </Typography>
       </Stack>
@@ -189,7 +193,7 @@ export const MultisigSetup = ({
               textTransform: "none",
               fontWeight: 600,
               fontSize: "14px",
-              py: .5,
+              py: 0.5,
               transition: "all 0.3s ease",
               // Logic for Active Tab Color
               bgcolor:
@@ -288,12 +292,19 @@ export const MultisigSetup = ({
                     <Chip
                       label="PubKey Ready"
                       icon={
-                        <CheckCircleIcon sx={{ "&&": { color: "#10b981" } }} />
+                        <CheckCircleIcon
+                          sx={{
+                            "&&": { color: "#10b981" },
+                            "&.MuiChip-icon": {
+                              fontSize: "14px",
+                            },
+                          }}
+                        />
                       }
                       size="small"
                       sx={{
-                        height: 24,
-                        fontSize: "0.75rem",
+                        height: 20,
+                        fontSize: "9px",
                         fontWeight: 600,
                         bgcolor: "#ecfdf5",
                         color: "#065f46",
@@ -388,7 +399,12 @@ export const MultisigSetup = ({
       {activeTab === "existing" && (
         <Stack spacing={3}>
           <Box>
-            <Typography fontSize={'13px'} variant="body2" color={THEME_COLORS.textGray} mb={1}>
+            <Typography
+              fontSize={"13px"}
+              variant="body2"
+              color={THEME_COLORS.textGray}
+              mb={1}
+            >
               Multisig Address
             </Typography>
             <TextField
@@ -400,7 +416,7 @@ export const MultisigSetup = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: "8px",
                   bgcolor: "white",
-                  fontSize:"13px",
+                  fontSize: "13px",
                   minHeight: "44px", // optional fine-tuning
                   "& fieldset": { borderColor: "#cbd5e1" },
                   "&.Mui-focused fieldset": {
@@ -425,11 +441,16 @@ export const MultisigSetup = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                marginTop:'16px'
+                marginTop: "16px",
               }}
             >
               <Box>
-                <Typography variant="body2" fontSize={"13px"} fontWeight={600} color="#065f46">
+                <Typography
+                  variant="body2"
+                  fontSize={"13px"}
+                  fontWeight={600}
+                  color="#065f46"
+                >
                   Success! Found Config
                 </Typography>
                 <Stack direction="row" spacing={1} mt={0.5}>
@@ -464,7 +485,7 @@ export const MultisigSetup = ({
         <Paper
           elevation={0}
           sx={{
-            mt: 4,
+            mt: 2,
             p: 2.5,
             bgcolor: "rgba(1, 62, 183, 0.04)",
             border: `1px solid rgba(1, 62, 183, 0.1)`,
@@ -480,7 +501,7 @@ export const MultisigSetup = ({
               <Typography
                 variant="caption"
                 fontWeight={600}
-                fontSize={'11px'}
+                fontSize={"11px"}
                 color={THEME_COLORS.primary}
                 textTransform="uppercase"
                 letterSpacing={0.5}

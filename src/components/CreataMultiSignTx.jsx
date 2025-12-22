@@ -11,6 +11,7 @@ import {
   GlobalStyles,
   Link,
   useTheme,
+  Tooltip,
 } from "@mui/material";
 
 // MUI Icons
@@ -222,7 +223,7 @@ export default function CreataMultiSignTx() {
 
       {/* Main Content */}
       <Container
-      maxWidth={false}  
+        maxWidth={false}
         sx={{
           position: "relative",
           maxWidth: "580px",
@@ -252,16 +253,16 @@ export default function CreataMultiSignTx() {
             justifyContent="space-between"
             alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            mb={{ xs: 2, md: 3 }}
+            mb={{ xs: 2, md: 2 }}
           >
             {/* Title Section */}
             <Stack direction="row" alignItems="center" spacing={1}>
               <Box
                 sx={{
                   p: 1.5,
-                  borderRadius: "16px",
-                  background:"white", 
-                  display: "flex", 
+                  borderRadius: "8px",
+                  // background: "white",
+                  display: "flex",
                 }}
               >
                 <GroupIcon sx={{ fontSize: 24 }} />
@@ -285,12 +286,9 @@ export default function CreataMultiSignTx() {
                     size="small"
                     sx={{
                       height: 18,
-                      fontSize: "8px",
-                      fontWeight: 600,
-                      letterSpacing: "0.05em",
-                      bgcolor: "rgba(1, 62, 183, .7)",
+                      fontSize: "0.6rem",
+                      bgcolor: THEME_COLORS.primary,
                       color: "white",
-                      borderRadius: "6px",
                     }}
                   />
                 </Stack>
@@ -298,7 +296,7 @@ export default function CreataMultiSignTx() {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: THEME_COLORS.textGray,
+                      color: "gray",
                       fontWeight: 500,
                       fontSize: "11px",
                     }}
@@ -316,7 +314,7 @@ export default function CreataMultiSignTx() {
                   <Typography
                     variant="caption"
                     sx={{
-                      color: THEME_COLORS.textGray,
+                      color: "gray",
                       fontWeight: 500,
                     }}
                   >
@@ -378,18 +376,28 @@ export default function CreataMultiSignTx() {
                     alignItems: "center",
                     gap: 1,
                     fontSize: "11px",
+                    maxWidth: 220, // 👈 control layout width
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
                   }}
                 >
                   <TimelineIcon
-                    sx={{ fontSize: 18, color: "black" }}
+                    sx={{ fontSize: 18, color: "black", flexShrink: 0 }}
                   />
-                  {typeof status === "string" ? status : "Ready"}
+
+                  <Tooltip
+                    title={typeof status === "string" ? status : "Ready"}
+                    arrow
+                  >
+                    <span>{typeof status === "string" ? status : "Ready"}</span>
+                  </Tooltip>
                 </Typography>
               )}
             </Box>
           </Stack>
 
-          <Stack spacing={4}>
+          <Stack spacing={2}>
             {/* Step 1: Config & Participants */}
             <MultisigSetup {...hookData} Btn={Btn} />
 

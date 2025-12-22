@@ -10,6 +10,7 @@ import {
   Alert,
   Stack,
   GlobalStyles,
+  Tooltip,
 } from "@mui/material";
 
 // MUI Icons
@@ -234,15 +235,15 @@ export default function SignTheTxDoc() {
             direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
             alignItems={{ xs: "flex-start", sm: "center" }}
-            spacing={3}
-            mb={3}
+            spacing={2}
+            mb={{ xs: 2, md: 2 }}
           >
             <Stack direction="row" alignItems="center" spacing={1}>
               <Box
                 sx={{
                   p: 1.5,
                   borderRadius: "16px",
-                  background: "white",
+                  // background: "white",
                   display: "flex",
                 }}
               >
@@ -267,20 +268,17 @@ export default function SignTheTxDoc() {
                     size="small"
                     sx={{
                       height: 18,
-                      fontSize: "8px",
-                      fontWeight: 600,
-                      letterSpacing: "0.05em",
-                      bgcolor: "rgba(1, 62, 183, .7)",
+                      fontSize: "0.6rem",
+                      bgcolor: THEME_COLORS.primary,
                       color: "white",
-                      borderRadius: "6px",
                     }}
                   />
                 </Stack>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
-                    sx={{ color: "#64748b", fontWeight: 500, fontSize: "11px" }}
+                    sx={{ color: "gray", fontWeight: 500, fontSize: "11px" }}
                   >
-                    Transaction Signer
+                    TX Doc 
                   </Typography>
                   <Box
                     sx={{
@@ -294,7 +292,7 @@ export default function SignTheTxDoc() {
                     variant="caption"
                     sx={{
                       fontFamily: "monospace",
-                      color: "#94a3b8",
+                      color: "gray",
                       fontSize: "11px",
                     }}
                   >
@@ -302,44 +300,56 @@ export default function SignTheTxDoc() {
                   </Typography>
                 </Stack>
               </Box>
-            </Stack>
-
-            {/* Status Bar */}
+            </Stack> 
             <Box
               sx={{
                 px: 2.5,
                 py: 1,
                 borderRadius: "50px",
-                border: "1px solid",
+                border: "1px solid #e2e8f0",
                 bgcolor: "white",
-                borderColor: "#e2e8f0",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
                 maxWidth: 320,
+                overflow: "hidden",
               }}
             >
               <Typography
                 variant="body2"
-                color="#475569"
                 sx={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 1.5,
-                  fontWeight: 500,
+                  gap: 1,
                   fontSize: "11px",
-                  overflowWrap: "anywhere",
-                  wordBreak: "break-word",
-                  whiteSpace: "normal",
+                  whiteSpace: "nowrap",
                 }}
               >
-                <TimelineIcon sx={{ fontSize: 18, color: "black" }} />
-                {status || "Waiting for input..."}
+                <TimelineIcon
+                  sx={{ fontSize: 18, color: "black", flexShrink: 0 }}
+                />
+
+                <Tooltip
+                  title={status || "Waiting for input..."}
+                  arrow
+                  disableInteractive
+                >
+                  <span
+                    style={{
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      cursor: "default",
+                    }}
+                  >
+                    {status || "Waiting for input..."}
+                  </span>
+                </Tooltip>
               </Typography>
             </Box>
           </Stack>
 
           {/* Sub-Components Stack */}
           {/* hookData passes: connectWallet, walletAddress, handleFileUpload, etc. */}
-          <Stack spacing={4}>
+          <Stack spacing={2}>
             <WalletLoader {...hookData} Btn={Btn} />
             <TransactionUploader {...hookData} Btn={Btn} />
             <SigningSection {...hookData} Btn={Btn} />
