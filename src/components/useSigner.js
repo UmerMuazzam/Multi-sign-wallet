@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import CryptoJS from "crypto-js";
+import { fromBase64 } from "@creatajs/encoding";
 
 export const useSigner = () => {
   const [unsignedTxJson, setUnsignedTxJson] = useState("");
@@ -152,6 +153,7 @@ export const useSigner = () => {
       setStatus("Approve in extension...");
 
       // Structure params specifically for the extension logic
+
       const params = {
         to: parsedTx.msgs[0].value.to_address,
         from: parsedTx.msgs[0].value.from_address,
@@ -162,8 +164,6 @@ export const useSigner = () => {
         method: "zenith_signTx",
         params: params,
       });
-
-      console.log("res >>>>", res);
 
       if (res?.success && res?.signedData) {
         const pk = res.signedData.pub_key;

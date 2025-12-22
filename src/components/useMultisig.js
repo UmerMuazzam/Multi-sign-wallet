@@ -210,7 +210,7 @@ export const useMultisig = () => {
         const signerAddr = json.signer || json.address;
 
         if (!signerAddr || !json.signature || !json.bodyBytes) continue;
-        
+
         if (![...signedTxs, ...newSigs].some((s) => s.signer === signerAddr)) {
           newSigs.push({
             signer: signerAddr,
@@ -241,14 +241,14 @@ export const useMultisig = () => {
   const broadcastTx = useCallback(async () => {
     if (signedTxs.length < threshold)
       return updateStatus(`Need ${threshold} signatures`, "error");
-      
-    if (!multisigPubkeyData || !unsignedTx) 
+
+    if (!multisigPubkeyData || !unsignedTx)
       return updateStatus("Missing multisig data or tx", "error");
 
     try {
       setLoading(true);
       updateStatus("Broadcasting...");
-      
+
       const client = await SigningCreataClient.connect(RPC);
       const acc = await fetchAccountInfo(multisigAddr);
 
@@ -259,16 +259,8 @@ export const useMultisig = () => {
       });
 
       // Construct the Multisig Transaction
-      // Note: We use the bodyBytes from the first signature. 
+      // Note: We use the bodyBytes from the first signature.
       // All signers must have signed the same bodyBytes for this to work.
-
-
-      console.log("multisigPubkeyData",multisigPubkeyData);
-      console.log("sequence",acc.sequence);
-      console.log("fee",unsignedTx.fee);
-      console.log("bodyBytes",fromBase64(signedTxs[0].bodyBytes));
-      console.log("sigMap",sigMap);
-
 
       const tx = makeMultisignedTx(
         multisigPubkeyData,
@@ -279,7 +271,7 @@ export const useMultisig = () => {
       );
 
       const res = await client.broadcastTx(TxRaw.encode(tx).finish());
-      
+
       if (res.code !== 0) {
         throw new Error(res.rawLog || res.raw_log || `Error code ${res.code}`);
       }
