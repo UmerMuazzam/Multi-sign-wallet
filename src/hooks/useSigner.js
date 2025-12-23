@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import CryptoJS from "crypto-js";
 
+// TODO: Set this in your .env file
+const STATIC_PASSWORD =
+  import.meta.env.VITE_ENCRYPTION_KEY ||
+  process.env.REACT_APP_ENCRYPTION_KEY ||
+  "FALLBACK_STATIC_PASSWORD_CHANGE_ME";
+
 export const useSigner = () => {
   const [unsignedTxJson, setUnsignedTxJson] = useState("");
   const [parsedTx, setParsedTx] = useState(null);
@@ -13,8 +19,8 @@ export const useSigner = () => {
 
   const [isEncrypted, setIsEncrypted] = useState(false);
   const [encryptedContent, setEncryptedContent] = useState(null);
-  const [decryptionPassword, setDecryptionPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+
+  // REMOVED: decryptionPassword and showPassword states
 
   // --- Helpers ---
   const showToast = (type, message) => {
@@ -69,21 +75,17 @@ export const useSigner = () => {
 
   // --- Event Listener & Initialization ---
   useEffect(() => {
-    // Handler for account changes
     const handleAccountsChanged = (accounts) => {
-      // Normalize accounts (handle array or object wrapper)
       const accs = accounts.accounts || accounts;
-
       if (accs && accs.length > 0) {
         const addr = accs[0].address || accs[0];
         setWalletAddress(addr);
-        setSignature(null); // Clear signature as it belongs to old account
+        setSignature(null);
         updateStatus(`✓ Connected: ${addr}`);
         showToast("info", "Account changed");
         setParsedTx(null);
         setUnsignedTxJson(null);
       } else {
-        // Empty array usually means disconnect
         setWalletAddress("");
         setSignature(null);
         setStatus("Please connect your wallet");
@@ -92,10 +94,7 @@ export const useSigner = () => {
 
     const init = async () => {
       if (window.creatachain) {
-        // 1. Setup Listener
         window.creatachain.on("accountsChanged", handleAccountsChanged);
-
-        // 2. Check initial connection
         if (await window.creatachain.isConnected()) {
           connectWallet(true);
         } else {
@@ -107,10 +106,7 @@ export const useSigner = () => {
       setLoading(false);
     };
 
-    // Delay slightly to ensure extension injection
     const timer = setTimeout(init, 500);
-
-    // Cleanup listener on unmount
     return () => {
       clearTimeout(timer);
       if (window.creatachain) {
@@ -153,7 +149,10 @@ export const useSigner = () => {
       if (json.ciphertext && json.algo === "AES") {
         setIsEncrypted(true);
         setEncryptedContent(json.ciphertext);
-        updateStatus("🔒 Encrypted file. Enter password.", "info");
+        updateStatus("🔒 Encrypted file detected", "info");
+
+        // Optional: Uncomment below to decrypt immediately without user click
+        decryptTransaction(json.ciphertext);
       } else {
         validateAndSetTx(json);
       }
@@ -162,15 +161,24 @@ export const useSigner = () => {
     }
   };
 
-  const decryptTransaction = () => {
-    if (!decryptionPassword) return showToast("error", "Enter password");
+  // Updated to use STATIC_PASSWORD
+  const decryptTransaction = (contentOverride = null) => {
+    const content = contentOverride || encryptedContent;
+
+    if (!STATIC_PASSWORD) return showToast("error", "System key missing");
+    if (!content) return showToast("error", "No encrypted content");
+
     try {
-      const bytes = CryptoJS.AES.decrypt(encryptedContent, decryptionPassword);
+      const bytes = CryptoJS.AES.decrypt(content, STATIC_PASSWORD);
       const str = bytes.toString(CryptoJS.enc.Utf8);
-      if (!str) throw new Error("Bad password");
+
+      if (!str) throw new Error("Decryption failed (Key mismatch)");
+
       validateAndSetTx(JSON.parse(str));
-    } catch {
-      updateStatus("Decryption failed", "error");
+      updateStatus("Decryption successful", "success");
+    } catch (e) {
+      console.error(e);
+      updateStatus("Decryption failed. Check system key.", "error");
     }
   };
 
@@ -211,8 +219,6 @@ export const useSigner = () => {
 
       if (res?.success && res?.signedData) {
         const pk = res.signedData.pub_key;
-
-        // Ensure pub_key is converted from object {0:3, 1:200} to array [3, 200]
         setSignature({
           ...res.signedData,
           pub_key:
@@ -231,20 +237,15 @@ export const useSigner = () => {
 
   const downloadSignature = () => {
     if (!signature) return;
-
-    // Use the 'signer' field from the signature object for the filename
     const signerAddress = signature.signer || "unknown";
-
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(signature, null, 2)], {
         type: "application/json",
       })
     );
-
     const link = document.createElement("a");
     link.href = url;
     link.download = `signed-tx-${signerAddress}.json`;
-
     link.click();
     URL.revokeObjectURL(url);
     showToast("success", "Downloaded!");
@@ -269,14 +270,11 @@ export const useSigner = () => {
     toast,
     setToast,
     isEncrypted,
-    decryptionPassword,
-    setDecryptionPassword,
-    showPassword,
-    setShowPassword,
+
     connectWallet: () => connectWallet(false),
     disconnectWallet,
     handleFileUpload,
-    decryptTransaction,
+    decryptTransaction, // Now takes 0 arguments usually
     parseTransactionManual,
     signTransaction,
     downloadSignature,

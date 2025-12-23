@@ -11,14 +11,18 @@ import {
   Stack,
   Collapse,
   useTheme,
+  Chip,
+  CircularProgress
 } from "@mui/material";
 
 // MUI Icons
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuIcon from "@mui/icons-material/Menu";
-import CloseIcon from "@mui/icons-material/Close"; 
-import logo from "../assets/logo.svg";
+import CloseIcon from "@mui/icons-material/Close";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import LogoutIcon from "@mui/icons-material/Logout";
+import logo from "../assets/logo.svg"; 
 
 // Shared Theme Constants
 const THEME_COLORS = {
@@ -29,7 +33,14 @@ const THEME_COLORS = {
   textGray: "#64748b",
 };
 
-export default function Navigation() {
+export default function Navigation({ 
+  connectWallet, 
+  disconnectWallet, 
+  walletAddress, 
+  loading 
+}) {
+
+  
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const theme = useTheme();
@@ -42,6 +53,12 @@ export default function Navigation() {
     },
     { path: "/sign-tx-doc", label: "Sign Doc", icon: DescriptionIcon },
   ];
+
+  // Helper to format address
+  const formatAddress = (addr) => {
+    if (!addr) return "";
+    return `${addr.slice(0, 8)}...${addr.slice(-4)}`;
+  };
 
   return (
     <>
@@ -94,12 +111,14 @@ export default function Navigation() {
               </Box>
             </Stack>
 
-            {/* Desktop Navigation */}
+            {/* Desktop Navigation & Wallet */}
             <Stack
               direction="row"
               spacing={1}
+              alignItems="center"
               sx={{ display: { xs: "none", md: "flex" } }}
             >
+              {/* Nav Links */}
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
@@ -142,6 +161,69 @@ export default function Navigation() {
                   </Button>
                 );
               })}
+
+              {/* Desktop Wallet Section */}
+              <Box sx={{ pl: 2, ml: 2, borderLeft: "1px solid #e2e8f0" }}>
+                {walletAddress ? (
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Chip
+                      icon={<AccountBalanceWalletIcon sx={{ fontSize: 16 }} />}
+                      label={formatAddress(walletAddress)}
+                      sx={{
+                        fontWeight: 600,
+                        bgcolor: "#f0fdf4",
+                        color: "#166534",
+                        border: "1px solid #bwn51",
+                        height: 36,
+                        "& .MuiChip-icon": { color: "#166534" },
+                      }}
+                    />
+                    <IconButton
+                      onClick={disconnectWallet}
+                      title="Disconnect Wallet"
+                      size="small"
+                      sx={{
+                        color: "#ef4444",
+                        bgcolor: "#fef2f2",
+                        border: "1px solid #fee2e2",
+                        p: 0.8,
+                        "&:hover": {
+                          bgcolor: "#fee2e2",
+                        },
+                      }}
+                    >
+                      <LogoutIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                ) : (
+                  <Button
+                    onClick={connectWallet}
+                    disabled={loading}
+                    variant="contained"
+                    disableElevation
+                    startIcon={
+                      loading ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : (
+                        <AccountBalanceWalletIcon />
+                      )
+                    }
+                    sx={{
+                      bgcolor: THEME_COLORS.primary,
+                      textTransform: "none",
+                      borderRadius: "10px",
+                      fontWeight: 600,
+                      px: 2.5,
+                      py: 1,
+                      "&:hover": {
+                        bgcolor: THEME_COLORS.primaryDark,
+                      },
+                    }}
+                  >
+                    {loading ? "Checking..." : "Connect Wallet"}
+                  </Button>
+                )}
+              </Box>
             </Stack>
 
             {/* Mobile Menu Button */}
@@ -223,6 +305,68 @@ export default function Navigation() {
                 </Button>
               );
             })}
+
+            {/* Mobile Wallet Section */}
+            <Box sx={{ pt: 1, mt: 1, borderTop: "1px solid #f1f5f9" }}>
+              {walletAddress ? (
+                <Stack spacing={1}>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                      px: 3,
+                      py: 1,
+                      color: "#166534",
+                      bgcolor: "#f0fdf4",
+                      borderRadius: "8px",
+                    }}
+                  >
+                    <AccountBalanceWalletIcon fontSize="small" />
+                    <Typography variant="body2" fontWeight={600}>
+                      {formatAddress(walletAddress)}
+                    </Typography>
+                  </Box>
+                  <Button
+                    onClick={disconnectWallet}
+                    fullWidth
+                    startIcon={<LogoutIcon />}
+                    sx={{
+                      color: "#ef4444",
+                      justifyContent: "flex-start",
+                      px: 3,
+                      "&:hover": { bgcolor: "#fef2f2" },
+                    }}
+                  >
+                    Disconnect
+                  </Button>
+                </Stack>
+              ) : (
+                <Button
+                  onClick={() => {
+                    connectWallet();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  disabled={loading}
+                  fullWidth
+                  variant="contained"
+                  disableElevation
+                  startIcon={<AccountBalanceWalletIcon />}
+                  sx={{
+                    bgcolor: THEME_COLORS.primary,
+                    textTransform: "none",
+                    borderRadius: "10px",
+                    fontWeight: 600,
+                    py: 1.5,
+                    "&:hover": {
+                      bgcolor: THEME_COLORS.primaryDark,
+                    },
+                  }}
+                >
+                  {loading ? "Checking Connection..." : "Connect Wallet"}
+                </Button>
+              )}
+            </Box>
           </Stack>
         </Box>
       </Collapse>

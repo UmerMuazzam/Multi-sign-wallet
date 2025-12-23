@@ -10,16 +10,13 @@ import {
   Stack,
   GlobalStyles,
   Link,
-  useTheme,
-  Tooltip,
+  useTheme, 
 } from "@mui/material";
 
 // MUI Icons
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import GroupIcon from "@mui/icons-material/Group";
-import LaunchIcon from "@mui/icons-material/Launch";
-import TimelineIcon from "@mui/icons-material/Timeline";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline"; 
+import LaunchIcon from "@mui/icons-material/Launch"; 
 
 import { useMultisig } from "../hooks/useMultisig";
 // Import the new components here
@@ -238,13 +235,14 @@ export default function CreataMultiSignTx() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 1, sm: 3 },
+            px: { xs: 1, sm: 3 },
+            py: 2,
             width: "100%",
             borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.3)", // Slight translucency
+            background: "#FFFFFF4D",
             backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
             boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
-            border: "1px solid rgba(255, 255, 255, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 1)",
           }}
         >
           {/* Header */}

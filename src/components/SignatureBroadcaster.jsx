@@ -7,8 +7,7 @@ import {
   Chip,
 } from "@mui/material";
 
-// MUI Icons
-import FileUploadIcon from "@mui/icons-material/FileUpload";
+// MUI Icons 
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";

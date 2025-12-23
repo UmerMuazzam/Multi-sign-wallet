@@ -9,6 +9,8 @@ const CHAIN_ID = "local-testnet";
 const REST = "https://node.testnet.creatachain.com";
 const RPC = "https://testnet.zen.ry.srv.creatachain.com";
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
+ 
+const STATIC_PASSWORD = import.meta.env.VITE_ENCRYPTION_KEY; 
 
 const pubkeySecp = (key) => ({ type: "augusteum/PubKeySecp256k1", value: key });
 
@@ -42,8 +44,8 @@ export const useMultisig = () => {
   const [signedTxs, setSignedTxs] = useState([]);
 
   const [showConfetti, setShowConfetti] = useState(false);
-  const [encPassword, setEncPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+
+  // REMOVED: encPassword and showPassword states are no longer needed
 
   // --- Helpers ---
   const showToast = (type, message) => {
@@ -252,15 +254,10 @@ export const useMultisig = () => {
       const client = await SigningCreataClient.connect(RPC);
       const acc = await fetchAccountInfo(multisigAddr);
 
-      // Create a Map of address -> signature (decoded from base64)
       const sigMap = new Map();
       signedTxs.forEach((t) => {
         sigMap.set(t.signer, fromBase64(t.signature));
       });
-
-      // Construct the Multisig Transaction
-      // Note: We use the bodyBytes from the first signature.
-      // All signers must have signed the same bodyBytes for this to work.
 
       const tx = makeMultisignedTx(
         multisigPubkeyData,
@@ -333,12 +330,16 @@ export const useMultisig = () => {
 
   const downloadUnsignedTx = () => {
     if (!unsignedTx) return;
-    if (!encPassword) return updateStatus("Password required", "error");
+
+    // UPDATED: No longer checking user state, using env variable directly
+    if (!STATIC_PASSWORD) {
+      return updateStatus("Encryption key not found in env", "error");
+    }
 
     try {
       const ct = CryptoJS.AES.encrypt(
         JSON.stringify(unsignedTx, null, 2),
-        encPassword
+        STATIC_PASSWORD // Using the static key
       ).toString();
 
       const url = URL.createObjectURL(
@@ -386,10 +387,6 @@ export const useMultisig = () => {
     toast,
     setToast,
     multisigBalance,
-    encPassword,
-    setEncPassword,
-    showPassword,
-    setShowPassword,
     fetchPubKeyFromChain,
     createMultisig,
     handleExistingMultisig,

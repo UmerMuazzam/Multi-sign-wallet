@@ -11,8 +11,6 @@ import {
 } from "@mui/material";
 
 // MUI Icons
-import SendIcon from "@mui/icons-material/Send";
-import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
@@ -35,11 +33,7 @@ export const TransactionCreator = ({
   setAmount,
   generateTx,
   loading,
-  unsignedTx,
-  encPassword,
-  setEncPassword,
-  showPassword,
-  setShowPassword,
+  unsignedTx, 
   downloadUnsignedTx,
   copyUnsignedTx,
   Btn,
@@ -175,43 +169,11 @@ export const TransactionCreator = ({
             spacing={1.5}
             alignItems="stretch"
           >
-            {/* Password Input */}
-            <TextField
-              fullWidth
-              placeholder="Encryption Password"
-              type={showPassword ? "text" : "password"}
-              value={encPassword}
-              onChange={(e) => setEncPassword(e.target.value)}
-              sx={{
-                ...inputSx,
-                flex: 1,
-              }}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
-                        size="small"
-                        sx={{ color: "#94a3b8" }}
-                      >
-                        {showPassword ? (
-                          <VisibilityOffIcon fontSize="small" />
-                        ) : (
-                          <VisibilityIcon fontSize="small" />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
-
-            {/* Encrypt & Download Button */}
+            {/* Encrypt & Download Button (Now uses static key) */}
             <Button
               onClick={downloadUnsignedTx}
               disableElevation
+              fullWidth // Added fullWidth so it takes up space nicely
               sx={{
                 bgcolor: THEME_COLORS.primary,
                 color: "white",
@@ -229,7 +191,7 @@ export const TransactionCreator = ({
                 },
               }}
             >
-              Encrypt & Download
+              Download Encrypted File
             </Button>
 
             {/* Copy Button */}

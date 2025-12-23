@@ -11,8 +11,7 @@ import {
   InputAdornment,
 } from "@mui/material";
 
-// MUI Icons
-import SettingsIcon from "@mui/icons-material/Settings";
+// MUI Icons 
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";

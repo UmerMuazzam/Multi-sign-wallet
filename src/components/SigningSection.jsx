@@ -1,8 +1,7 @@
-import { Box, Typography, Stack } from "@mui/material";
+import { Box,  Typography } from "@mui/material";
 
 // MUI Icons
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import BorderColorIcon from "@mui/icons-material/BorderColor";
 
 // --- Theme Constants ---
 const THEME_COLORS = {
@@ -20,7 +19,7 @@ export const SigningSection = ({
   signature,
   Btn,
 }) => {
-  // Update check: Ensure wallet is connected (address exists) and TX is parsed
+  // Update check: Ensure wallet is connected (address exists) and TX is parsed 
   if (!walletAddress || !parsedTx) return null;
 
   return (
@@ -46,12 +45,34 @@ export const SigningSection = ({
         fontWeight={600}
         color={THEME_COLORS.title}
       >
-        Step 3: Sign Transaction
+        Step 2 : Sign Transaction
       </Typography>
 
-      <Typography variant="body2" color="text.secondary" mb={2} fontSize="13px">
-        Request signature from the connected extension for address:{" "}
-        <b>{walletAddress}</b>
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        mb={2}
+        sx={{
+          fontSize: "13px",
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 0.5,
+        }}
+      >
+        Request signature from the connected extension for address:
+        <span
+          style={{
+            maxWidth: "100%",
+            display: "inline-block",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            verticalAlign: "bottom",
+            fontWeight: 600,
+          }}
+        >
+          {walletAddress}
+        </span>
       </Typography>
 
       <Btn

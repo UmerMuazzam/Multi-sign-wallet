@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Box,
   Container,
@@ -10,12 +9,9 @@ import {
   Alert,
   Stack,
   GlobalStyles,
-  Tooltip,
 } from "@mui/material";
 
 // MUI Icons
-import DescriptionIcon from "@mui/icons-material/Description";
-import TimelineIcon from "@mui/icons-material/Timeline";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
@@ -24,7 +20,6 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useSigner } from "../hooks/useSigner";
 
 // Import your split components
-import { WalletLoader } from "./WalletLoader";
 import { TransactionUploader } from "./TransactionUploader";
 import { SigningSection } from "./SigningSection";
 import { SignatureExport } from "./SignatureExport";
@@ -126,8 +121,8 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
   );
 };
 
-export default function SignTheTxDoc() {
-  const hookData = useSigner();
+export default function SignTheTxDoc(hookData) {
+   
   // Note: 'setToast' is currently NOT returned by your hook.
   // It is destructured here safely, but close actions won't work unless added to the hook return.
   const { toast, status, setToast } = hookData;
@@ -222,12 +217,14 @@ export default function SignTheTxDoc() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 1, sm: 3 },
-            borderRadius: "24px",
-            bgcolor: "rgba(255, 255, 255, 0.3)",
-            backdropFilter: "blur(20px)",
-            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)",
-            border: "1px solid rgba(255, 255, 255, 0.8)",
+            px: { xs: 1, sm: 3 },
+            py: 2,
+            width: "100%",
+            borderRadius: "24px", // Requested Border Radius
+            background: "#FFFFFF4D",
+            backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
+            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
+            border: "1px solid rgba(255, 255, 255, 1)",
           }}
         >
           {/* Header Section */}
@@ -294,7 +291,6 @@ export default function SignTheTxDoc() {
           {/* Sub-Components Stack */}
           {/* hookData passes: connectWallet, walletAddress, handleFileUpload, etc. */}
           <Stack spacing={2}>
-            <WalletLoader {...hookData} Btn={Btn} />
             <TransactionUploader {...hookData} Btn={Btn} />
             <SigningSection {...hookData} Btn={Btn} />
             <SignatureExport {...hookData} Btn={Btn} />

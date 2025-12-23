@@ -1,4 +1,4 @@
-import { Box, Typography, Stack, Grid } from "@mui/material";
+import { Box, Typography,  Grid } from "@mui/material";
 
 // MUI Icons
 import DownloadIcon from "@mui/icons-material/Download";
@@ -41,7 +41,7 @@ export const SignatureExport = ({
       {/* Header */}
       
         <Typography mb={1} fontWeight={600} color={THEME_COLORS.title}>
-          Step 4: Export Signature
+          Step 3: Export Signature
         </Typography> 
 
       {/* Buttons Grid */}
