@@ -8,16 +8,16 @@ import {
   Paper,
   Chip,
   Grid,
+  InputAdornment,
 } from "@mui/material";
 
-// MUI Icons
-import SettingsIcon from "@mui/icons-material/Settings";
+// MUI Icons 
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 
-import { formatBal } from "./useMultisig";
+import { formatBal } from "../hooks/useMultisig";
 
 // --- Theme Constants ---
 const THEME_COLORS = {
@@ -52,10 +52,9 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
         display: "block",
         mb: 1,
         color: THEME_COLORS.primary,
-        fontWeight: 700,
-        textTransform: "uppercase",
+        fontWeight: 600,
         letterSpacing: "0.05em",
-        fontSize: "10px",
+        fontSize: "11px",
       }}
     >
       {label}
@@ -67,7 +66,8 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
         sx={{
           bgcolor: THEME_COLORS.bgLight,
           color: THEME_COLORS.textGray,
-          borderRadius: "10px",
+          padding: "2px",
+          borderRadius: "8px",
           border: `1px solid ${THEME_COLORS.border}`,
           "&:hover": {
             bgcolor: THEME_COLORS.primary,
@@ -96,7 +96,8 @@ const CounterControl = ({ label, value, onMinus, onPlus }) => (
         sx={{
           bgcolor: THEME_COLORS.bgLight,
           color: THEME_COLORS.textGray,
-          borderRadius: "10px",
+          padding: "2px",
+          borderRadius: "8px",
           border: `1px solid ${THEME_COLORS.border}`,
           "&:hover": {
             bgcolor: THEME_COLORS.primary,
@@ -135,7 +136,7 @@ export const MultisigSetup = ({
       sx={{
         bgcolor: "#ffffff",
         p: { xs: 1, sm: 2.4 },
-        borderRadius: "24px",
+        borderRadius: "12px",
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "fadeIn 0.5s ease-out",
@@ -146,22 +147,14 @@ export const MultisigSetup = ({
       }}
     >
       {/* Title */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.primary,
-            display: "flex",
-          }}
-        >
-          <SettingsIcon fontSize="small" />
-        </Box>
-        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
-          Multisig Configuration
-        </Typography>
-      </Stack>
+      <Typography
+        fontSize={"16px"}
+        fontWeight={600}
+        color={THEME_COLORS.title}
+        mb={1}
+      >
+        Multisig Configuration
+      </Typography>
 
       {/* Tabs - Updated to use #013eb7 Background */}
       <Stack
@@ -169,8 +162,8 @@ export const MultisigSetup = ({
         spacing={1}
         sx={{
           bgcolor: THEME_COLORS.bgLight,
-          p: "3px",
-          borderRadius: "16px",
+          height: 40,
+          borderRadius: "8px",
           border: `1px solid ${THEME_COLORS.border}`,
           mb: 2,
         }}
@@ -185,11 +178,11 @@ export const MultisigSetup = ({
             fullWidth
             disableElevation
             sx={{
-              borderRadius: "12px",
+              borderRadius: "6px",
               textTransform: "none",
               fontWeight: 600,
               fontSize: "14px",
-              py: .5,
+              py: 0.5,
               transition: "all 0.3s ease",
               // Logic for Active Tab Color
               bgcolor:
@@ -247,6 +240,7 @@ export const MultisigSetup = ({
               overflowY: "auto",
               pr: 1,
               mb: 3,
+              // Custom Scrollbar styling
               "&::-webkit-scrollbar": { width: "6px" },
               "&::-webkit-scrollbar-track": { background: "transparent" },
               "&::-webkit-scrollbar-thumb": {
@@ -260,17 +254,19 @@ export const MultisigSetup = ({
                 key={i}
                 elevation={0}
                 sx={{
-                  p: "10px 16px",
-                  borderRadius: "16px",
-                  border: `1px solid ${THEME_COLORS.border}`,
+                  p: "16px 20px", // Increased padding for a spacious look
+                  borderRadius: "16px", // Rounder corners as per design
+                  border: "1px solid #E2E8F0", // Very subtle border
                   bgcolor: "white",
+                  boxShadow: "0px 2px 4px rgba(0, 0, 0, 0.02)", // Very subtle shadow
                   transition: "all 0.2s",
-                  "&:hover": {
-                    borderColor: THEME_COLORS.primary,
-                    boxShadow: `0 4px 12px ${THEME_COLORS.primaryLight}`,
-                  },
+                  // "&:hover": {
+                  //   borderColor: THEME_COLORS.primary,
+                  //   boxShadow: `0 4px 12px ${THEME_COLORS.primaryLight}`,
+                  // },
                 }}
               >
+                {/* Header Row */}
                 <Stack
                   direction="row"
                   justifyContent="space-between"
@@ -278,95 +274,97 @@ export const MultisigSetup = ({
                   mb={1}
                 >
                   <Typography
-                    fontSize="13px"
-                    fontWeight={600}
-                    color={THEME_COLORS.title}
+                    fontSize="15px" // Slightly larger
+                    fontWeight={600} // Bolder title
+                    color="#1E1E1E" // Darker slate color
                   >
                     Participant {i + 1}
                   </Typography>
+
+                  {/* Status Chip (kept from your logic) */}
                   {p.pubKey && (
                     <Chip
                       label="PubKey Ready"
-                      icon={
-                        <CheckCircleIcon sx={{ "&&": { color: "#10b981" } }} />
-                      }
+                      icon={<CheckCircleIcon />}
                       size="small"
                       sx={{
                         height: 24,
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
+                        fontSize: "10px",
+                        fontWeight: 700,
                         bgcolor: "#ecfdf5",
-                        color: "#065f46",
-                        border: "1px solid #d1fae5",
-                        "& .MuiChip-icon": { marginLeft: "4px" },
+                        color: "#059669",
+                        border: "none",
+                        "& .MuiChip-icon": {
+                          fontSize: "14px",
+                          color: "#10b981",
+                          ml: 1,
+                        },
                       }}
                     />
                   )}
                 </Stack>
-                <Stack direction="row" spacing={1.5}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Enter wallet address (creata1...)"
-                    value={p.address}
-                    onChange={(e) =>
-                      updateParticipant(i, "address", e.target.value)
-                    }
-                    sx={{
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: "10px",
-                        bgcolor: THEME_COLORS.bgLight,
-                        fontSize: "13px",
-                        "& fieldset": { borderColor: "transparent" },
-                        "&:hover fieldset": { borderColor: "#cbd5e1" },
-                        "&.Mui-focused fieldset": {
-                          borderColor: THEME_COLORS.primary,
-                          borderWidth: 1,
-                        },
-                        "&.Mui-focused": {
-                          bgcolor: "white",
-                        },
+
+                {/* Input Field Area */}
+                <TextField
+                  fullWidth
+                  placeholder="Enter wallet address (e.g. 0xf1da...)"
+                  value={p.address}
+                  onChange={(e) =>
+                    updateParticipant(i, "address", e.target.value)
+                  }
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "5px",
+                      bgcolor: "rgb(241, 243, 249)", // The specific gray background from design
+                      fontSize: "14px",
+                      fontWeight: 400,
+                      paddingRight: "8px", // Adjustment for the button inside
+
+                      // Remove default border to match the "flat" look
+
+                      "& fieldset": { border: "none" },
+                      "&:hover fieldset": { border: "none" },
+                    },
+                    "& input": {
+                      color: "#454C54",
+                      padding: "14px 16px", // Generous internal padding
+                      "&::placeholder": {
+                        color: "#454C54", // your desired placeholder color
+                        opacity: 1, // important (Firefox)
                       },
-                    }}
-                  />
-                  <Button
-                    onClick={() => fetchPubKeyFromChain(i)}
-                    disabled={!p.address || loading || !!p.pubKey}
-                    disableElevation
-                    sx={{
-                      borderRadius: "10px",
-                      textTransform: "none",
-                      whiteSpace: "nowrap",
-                      fontWeight: 600,
-                      fontSize: "11px",
-                      px: 2.5,
-                      border: "1px solid",
-                      // Keep secondary actions outlined or transparent to avoid visual clutter
-                      ...(p.pubKey
-                        ? {
-                            bgcolor: "transparent",
-                            color: "#059669",
-                            borderColor: "#a7f3d0",
-                            "&:hover": { bgcolor: "#ecfdf5" },
-                          }
-                        : {
-                            bgcolor: "transparent",
-                            color: THEME_COLORS.primary,
-                            borderColor: "rgba(1, 62, 183, 0.3)",
+                    },
+                  }}
+                  InputProps={{
+                    // Move the Button INSIDE the input to match the "Paste" design
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <Button
+                          onClick={() => fetchPubKeyFromChain(i)}
+                          disabled={!p.address || loading || !!p.pubKey}
+                          disableRipple
+                          sx={{
+                            minWidth: "auto",
+                            textTransform: "none",
+                            fontWeight: 500,
+                            fontSize: "14px",
+                            padding: "4px 12px",
+                            borderRadius: "2px",
+                            // Dynamic styling based on state
+                            color: p.pubKey ? "#10b981" : THEME_COLORS.primary,
                             "&:hover": {
-                              bgcolor: THEME_COLORS.primaryLight,
-                              borderColor: THEME_COLORS.primary,
+                              bgcolor: "rgba(25, 118, 210, 0.04)",
                             },
-                          }),
-                      "&.Mui-disabled": {
-                        borderColor: "#e2e8f0",
-                        color: "#94a3b8",
-                      },
-                    }}
-                  >
-                    {p.pubKey ? "Fetched" : "Fetch Key"}
-                  </Button>
-                </Stack>
+                            "&.Mui-disabled": {
+                              color: "#94a3b8",
+                            },
+                          }}
+                        >
+                          {p.pubKey ? "Fetched" : "Fetch Key"}
+                        </Button>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
               </Paper>
             ))}
           </Stack>
@@ -388,7 +386,12 @@ export const MultisigSetup = ({
       {activeTab === "existing" && (
         <Stack spacing={3}>
           <Box>
-            <Typography fontSize={'13px'} variant="body2" color={THEME_COLORS.textGray} mb={1}>
+            <Typography
+              fontSize={"13px"}
+              variant="body2"
+              color={THEME_COLORS.textGray}
+              mb={1}
+            >
               Multisig Address
             </Typography>
             <TextField
@@ -397,20 +400,27 @@ export const MultisigSetup = ({
               value={multisigAddr}
               onChange={handleExistingMultisig}
               sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  bgcolor: "white",
-                  fontSize:"13px",
-                  minHeight: "44px", // optional fine-tuning
-                  "& fieldset": { borderColor: "#cbd5e1" },
-                  "&.Mui-focused fieldset": {
-                    borderColor: THEME_COLORS.primary,
-                  },
-                },
-                "& .MuiOutlinedInput-input": {
-                  padding: "10px 24px", // 🔥 THIS reduces height
-                },
-              }}
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "5px",
+                      bgcolor: "rgb(241, 243, 249)", // The specific gray background from design
+                      fontSize: "14px",
+                      fontWeight: 400,
+                      paddingRight: "8px", // Adjustment for the button inside
+
+                      // Remove default border to match the "flat" look
+
+                      "& fieldset": { border: "none" },
+                      "&:hover fieldset": { border: "none" },
+                    },
+                    "& input": {
+                      color: "#454C54",
+                      padding: "14px 16px", // Generous internal padding
+                      "&::placeholder": {
+                        color: "#454C54", // your desired placeholder color
+                        opacity: 1, // important (Firefox)
+                      },
+                    },
+                  }}
             />
           </Box>
 
@@ -421,15 +431,20 @@ export const MultisigSetup = ({
                 p: 2.5,
                 bgcolor: "#ecfdf5",
                 border: "1px solid #a7f3d0",
-                borderRadius: "16px",
+                borderRadius: "8px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                marginTop:'16px'
+                marginTop: "16px",
               }}
             >
               <Box>
-                <Typography variant="body2" fontSize={"13px"} fontWeight={600} color="#065f46">
+                <Typography
+                  variant="body2"
+                  fontSize={"13px"}
+                  fontWeight={600}
+                  color="#065f46"
+                >
                   Success! Found Config
                 </Typography>
                 <Stack direction="row" spacing={1} mt={0.5}>
@@ -464,7 +479,7 @@ export const MultisigSetup = ({
         <Paper
           elevation={0}
           sx={{
-            mt: 4,
+            mt: 2,
             p: 2.5,
             bgcolor: "rgba(1, 62, 183, 0.04)",
             border: `1px solid rgba(1, 62, 183, 0.1)`,
@@ -480,7 +495,7 @@ export const MultisigSetup = ({
               <Typography
                 variant="caption"
                 fontWeight={600}
-                fontSize={'11px'}
+                fontSize={"11px"}
                 color={THEME_COLORS.primary}
                 textTransform="uppercase"
                 letterSpacing={0.5}

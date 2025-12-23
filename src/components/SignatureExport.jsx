@@ -1,4 +1,4 @@
-import { Box, Typography, Stack, Grid } from "@mui/material";
+import { Box, Typography,  Grid } from "@mui/material";
 
 // MUI Icons
 import DownloadIcon from "@mui/icons-material/Download";
@@ -28,7 +28,7 @@ export const SignatureExport = ({
       sx={{
         bgcolor: "white", // White background for the card
         p: { xs: 1, sm: 2 },
-        borderRadius: "24px", // Requested border radius
+        borderRadius: "12px", // Requested border radius
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
@@ -39,22 +39,10 @@ export const SignatureExport = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.primary,
-            display: "flex",
-          }}
-        >
-          <DownloadIcon fontSize="small" />
-        </Box>
-        <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
-          Step 4: Export Signature
-        </Typography>
-      </Stack>
+      
+        <Typography mb={1} fontWeight={600} color={THEME_COLORS.title}>
+          Step 3: Export Signature
+        </Typography> 
 
       {/* Buttons Grid */}
       <Grid container spacing={2}>

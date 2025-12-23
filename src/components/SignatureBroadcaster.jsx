@@ -7,8 +7,7 @@ import {
   Chip,
 } from "@mui/material";
 
-// MUI Icons
-import FileUploadIcon from "@mui/icons-material/FileUpload";
+// MUI Icons 
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";
@@ -42,7 +41,7 @@ export const SignatureBroadcaster = ({
     <Box
       sx={{
         border: `1px solid ${THEME_COLORS.border}`,
-        borderRadius: "24px", // Requested Border Radius
+        borderRadius: "12px", // Requested Border Radius
         p: { xs: 1, sm: 2 },
         bgcolor: "white",
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
@@ -60,22 +59,10 @@ export const SignatureBroadcaster = ({
         alignItems="center"
         mb={2}
       >
-        <Stack direction="row" alignItems="center" spacing={1.5}>
-          <Box
-            sx={{
-              p: 1,
-              borderRadius: "10px",
-              bgcolor: THEME_COLORS.primaryLight,
-              color: THEME_COLORS.primary,
-              display: "flex",
-            }}
-          >
-            <FileUploadIcon fontSize="small" />
-          </Box>
+        
           <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
             Signatures
-          </Typography>
-        </Stack>
+          </Typography> 
 
         <Chip
           label={`${signedTxs.length} / ${threshold} Collected`}
@@ -125,7 +112,7 @@ export const SignatureBroadcaster = ({
           elevation={0}
           sx={{
             border: "2px dashed #cbd5e1",
-            borderRadius: "16px", // Consistent inner radius
+            borderRadius: "12px", // Consistent inner radius
             p: 4,
             textAlign: "center",
             bgcolor: "#f8fafc",
@@ -169,7 +156,7 @@ export const SignatureBroadcaster = ({
               alignItems: "center",
               p: 1,
               bgcolor: "white",
-              borderRadius: "16px",
+              borderRadius: "8px",
               border: `1px solid ${THEME_COLORS.border}`,
               transition: "all 0.2s",
               "&:hover": {
@@ -189,7 +176,7 @@ export const SignatureBroadcaster = ({
                   fontWeight: 500,
                   px: 1.5,
                   py: 0.75,
-                  borderRadius: "8px",
+                  borderRadius: "4px",
                   maxWidth: { xs: 150, sm: 250 },
                   whiteSpace: "nowrap",
                   overflow: "hidden",

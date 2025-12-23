@@ -5,12 +5,14 @@ import { Box, GlobalStyles } from "@mui/material";
 import Navigation from "./components/Navigation";
 import CreataMultiSignTx from "./components/CreataMultiSignTx";
 import SignTheTxDoc from "./components/SignTheTxDoc";
+import { useSigner } from "./hooks/useSigner";
 
 // Shared Theme Constants (for Background)
 const BG_GRADIENT =
   "conic-gradient(from 229deg, rgb(132, 166, 251) 0%, rgb(238, 247, 255) 17%, rgb(245, 243, 255) 47%, rgb(210, 212, 255) 53%, rgb(192, 215, 249) 100%)";
 
 function App() {
+  const hookData = useSigner();
   return (
     <Router>
       <GlobalStyles
@@ -50,12 +52,12 @@ function App() {
           }}
         />
 
-        <Navigation />
+        <Navigation {...hookData} />
 
         <Box component="main" sx={{ position: "relative", zIndex: 10 }}>
           <Routes>
             <Route path="/" element={<CreataMultiSignTx />} />
-            <Route path="/sign-tx-doc" element={<SignTheTxDoc />} />
+            <Route path="/sign-tx-doc" element={<SignTheTxDoc {...hookData}/>} />
           </Routes>
         </Box>
       </Box>

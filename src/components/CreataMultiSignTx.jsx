@@ -10,17 +10,15 @@ import {
   Stack,
   GlobalStyles,
   Link,
-  useTheme,
+  useTheme, 
 } from "@mui/material";
 
 // MUI Icons
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import GroupIcon from "@mui/icons-material/Group";
-import LaunchIcon from "@mui/icons-material/Launch";
-import TimelineIcon from "@mui/icons-material/Timeline";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline"; 
+import LaunchIcon from "@mui/icons-material/Launch"; 
 
-import { useMultisig } from "./useMultisig";
+import { useMultisig } from "../hooks/useMultisig";
 // Import the new components here
 import { MultisigSetup } from "./MultisigSetup";
 import { TransactionCreator } from "./TransactionCreator";
@@ -222,9 +220,10 @@ export default function CreataMultiSignTx() {
 
       {/* Main Content */}
       <Container
-        maxWidth="md"
+        maxWidth={false}
         sx={{
           position: "relative",
+          maxWidth: "580px",
           zIndex: 10,
           py: { xs: 4, sm: 8 },
           display: "flex",
@@ -236,13 +235,14 @@ export default function CreataMultiSignTx() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 1, sm: 3 },
+            px: { xs: 1, sm: 3 },
+            py: 2,
             width: "100%",
             borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.6)", // Slight translucency
+            background: "#FFFFFF4D",
             backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
             boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
-            border: "1px solid rgba(255, 255, 255, 0.8)",
+            border: "1px solid rgba(255, 255, 255, 1)",
           }}
         >
           {/* Header */}
@@ -251,23 +251,9 @@ export default function CreataMultiSignTx() {
             justifyContent="space-between"
             alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            mb={{ xs: 2, md: 3 }}
+            mb={{ xs: 2, md: 2 }}
           >
-            {/* Title Section */}
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: "16px",
-                  bgcolor: "white",
-                  color: THEME_COLORS.primary,
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-                  display: "flex",
-                  border: "1px solid #f0f0f0",
-                }}
-              >
-                <GroupIcon sx={{ fontSize: 24 }} />
-              </Box>
+            {/* Title Section */} 
               <Box>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
@@ -286,13 +272,10 @@ export default function CreataMultiSignTx() {
                     label="ZENITH"
                     size="small"
                     sx={{
-                      height: 22,
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      letterSpacing: "0.05em",
-                      bgcolor: "rgba(1, 62, 183, 0.1)",
-                      color: THEME_COLORS.primary,
-                      borderRadius: "6px",
+                      height: 18,
+                      fontSize: "0.6rem",
+                      bgcolor: THEME_COLORS.primary,
+                      color: "white",
                     }}
                   />
                 </Stack>
@@ -300,7 +283,7 @@ export default function CreataMultiSignTx() {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: THEME_COLORS.textGray,
+                      color: "gray",
                       fontWeight: 500,
                       fontSize: "11px",
                     }}
@@ -318,29 +301,28 @@ export default function CreataMultiSignTx() {
                   <Typography
                     variant="caption"
                     sx={{
-                      color: THEME_COLORS.textGray,
+                      color: "gray",
                       fontWeight: 500,
                     }}
                   >
                     {threshold}-of-{totalSigners} Config
                   </Typography>
                 </Stack>
-              </Box>
-            </Stack>
+              </Box> 
 
             {/* Status Bar */}
-            <Box
-              sx={{
-                px: 2.5,
-                py: 1,
-                borderRadius: "50px", // Pill shape
-                border: "1px solid",
-                bgcolor: "white",
-                borderColor: status.txHash ? "#a7f3d0" : "#e2e8f0",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-              }}
-            >
-              {status.txHash ? (
+            {status.txHash && (
+              <Box
+                sx={{
+                  px: 2.5,
+                  py: 1,
+                  borderRadius: "50px", // Pill shape
+                  border: "1px solid",
+                  bgcolor: "white",
+                  borderColor: status.txHash ? "#a7f3d0" : "#e2e8f0",
+                  boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+                }}
+              >
                 <Stack direction="row" alignItems="center" spacing={2}>
                   <Stack direction="row" alignItems="center" spacing={1}>
                     <CheckCircleOutlineIcon
@@ -371,27 +353,11 @@ export default function CreataMultiSignTx() {
                     View Tx <LaunchIcon sx={{ fontSize: 14 }} />
                   </Link>
                 </Stack>
-              ) : (
-                <Typography
-                  variant="body2"
-                  color={THEME_COLORS.textGray}
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                    fontSize: "11px",
-                  }}
-                >
-                  <TimelineIcon
-                    sx={{ fontSize: 18, color: THEME_COLORS.primary }}
-                  />
-                  {typeof status === "string" ? status : "Ready"}
-                </Typography>
-              )}
-            </Box>
+              </Box>
+            )}
           </Stack>
 
-          <Stack spacing={4}>
+          <Stack spacing={2}>
             {/* Step 1: Config & Participants */}
             <MultisigSetup {...hookData} Btn={Btn} />
 

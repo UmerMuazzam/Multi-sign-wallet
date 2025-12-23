@@ -9,20 +9,17 @@ import {
   Alert,
   Stack,
   GlobalStyles,
-  useTheme,
 } from "@mui/material";
 
-// MUI Icons (replacing Lucide)
-import DescriptionIcon from "@mui/icons-material/Description"; // Replaces FileText
-import TimelineIcon from "@mui/icons-material/Timeline"; // Replaces Activity
+// MUI Icons
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
-import { useSigner } from "./useSigner";
+// CHECK IMPORT PATH: Ensure this points to your hooks folder
+import { useSigner } from "../hooks/useSigner";
 
 // Import your split components
-import { WalletLoader } from "./WalletLoader";
 import { TransactionUploader } from "./TransactionUploader";
 import { SigningSection } from "./SigningSection";
 import { SignatureExport } from "./SignatureExport";
@@ -124,14 +121,17 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
   );
 };
 
-export default function SignTheTxDoc() {
-  const hookData = useSigner();
-  const { toast, status, setToast } = hookData; // Assuming setToast exists to clear alerts
-  const theme = useTheme();
+export default function SignTheTxDoc(hookData) {
+   
+  // Note: 'setToast' is currently NOT returned by your hook.
+  // It is destructured here safely, but close actions won't work unless added to the hook return.
+  const { toast, status, setToast } = hookData;
 
   const handleCloseToast = (event, reason) => {
     if (reason === "clickaway") return;
-    if (setToast) setToast(null);
+    if (typeof setToast === "function") {
+      setToast(null);
+    }
   };
 
   return (
@@ -206,9 +206,10 @@ export default function SignTheTxDoc() {
 
       {/* --- Main Content --- */}
       <Container
-        maxWidth="md"
+        maxWidth={false}
         sx={{
           position: "relative",
+          maxWidth: "580px",
           zIndex: 10,
           py: { xs: 4, sm: 8 },
         }}
@@ -216,12 +217,14 @@ export default function SignTheTxDoc() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 1, sm: 3 },
+            px: { xs: 1, sm: 3 },
+            py: 2,
+            width: "100%",
             borderRadius: "24px", // Requested Border Radius
-            bgcolor: "rgba(255, 255, 255, 0.7)", // Slight translucency
-            backdropFilter: "blur(20px)",
-            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)",
-            border: "1px solid rgba(255, 255, 255, 0.8)",
+            background: "#FFFFFF4D",
+            backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
+            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
+            border: "1px solid rgba(255, 255, 255, 1)",
           }}
         >
           {/* Header Section */}
@@ -229,113 +232,65 @@ export default function SignTheTxDoc() {
             direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
             alignItems={{ xs: "flex-start", sm: "center" }}
-            spacing={3}
-            mb={3}
+            spacing={2}
+            mb={{ xs: 2, md: 2 }}
           >
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: "16px",
-                  background: `linear-gradient(135deg, ${THEME_COLORS.primary}, #00B8EC)`,
-                  color: "white",
-                  display: "flex",
-                  boxShadow: `0 8px 16px -4px ${THEME_COLORS.primary}`,
-                }}
-              >
-                <DescriptionIcon sx={{ fontSize: 25.6 }} />
-              </Box>
-              <Box>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    variant="h6"
-                    component="h1"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: "16px",
-                      lineHeight: 1,
-                      color: THEME_COLORS.title, // #212529
-                    }}
-                  >
-                    CREATACHAIN
-                  </Typography>
-                  <Chip
-                    label="ZENITH"
-                    size="small"
-                    sx={{
-                      height: 22,
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      letterSpacing: "0.05em",
-                      bgcolor: "rgba(1, 62, 183, 0.1)",
-                      color: THEME_COLORS.primary,
-                      borderRadius: "6px",
-                    }}
-                  />
-                </Stack>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    sx={{ color: "#64748b", fontWeight: 500, fontSize: "11px" }}
-                  >
-                    Transaction Signer
-                  </Typography>
-                  <Box
-                    sx={{
-                      width: 4,
-                      height: 4,
-                      borderRadius: "50%",
-                      bgcolor: "#cbd5e1",
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontFamily: "monospace",
-                      color: "#94a3b8",
-                      fontSize: "11px",
-                    }}
-                  >
-                    Offline Signing Tool
-                  </Typography>
-                </Stack>
-              </Box>
-            </Stack>
-
-            {/* Status Bar */}
-            <Box
-              sx={{
-                px: 2.5,
-                py: 1,
-                borderRadius: "50px", // Pill shape
-                border: "1px solid",
-                bgcolor: "white",
-                borderColor: "#e2e8f0",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
-                maxWidth: 320,
-              }}
-            >
-              <Typography
-                variant="body2"
-                color="#475569"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  fontWeight: 500,
-                  fontSize: "11px",
-                }}
-              >
-                <TimelineIcon
-                  sx={{ fontSize: 18, color: THEME_COLORS.primary }}
+            <Box>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Typography
+                  variant="h6"
+                  component="h1"
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: "16px",
+                    lineHeight: 1,
+                    color: THEME_COLORS.title,
+                  }}
+                >
+                  CREATACHAIN
+                </Typography>
+                <Chip
+                  label="ZENITH"
+                  size="small"
+                  sx={{
+                    height: 18,
+                    fontSize: "0.6rem",
+                    bgcolor: THEME_COLORS.primary,
+                    color: "white",
+                  }}
                 />
-                {status || "Waiting for input..."}
-              </Typography>
+              </Stack>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Typography
+                  sx={{ color: "gray", fontWeight: 500, fontSize: "11px" }}
+                >
+                  TX Doc
+                </Typography>
+                <Box
+                  sx={{
+                    width: 4,
+                    height: 4,
+                    borderRadius: "50%",
+                    bgcolor: "#cbd5e1",
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontFamily: "monospace",
+                    color: "gray",
+                    fontSize: "11px",
+                  }}
+                >
+                  Extension Signing
+                </Typography>
+              </Stack>
             </Box>
           </Stack>
 
           {/* Sub-Components Stack */}
-          <Stack spacing={4}>
-            <WalletLoader {...hookData} Btn={Btn} />
+          {/* hookData passes: connectWallet, walletAddress, handleFileUpload, etc. */}
+          <Stack spacing={2}>
             <TransactionUploader {...hookData} Btn={Btn} />
             <SigningSection {...hookData} Btn={Btn} />
             <SignatureExport {...hookData} Btn={Btn} />
