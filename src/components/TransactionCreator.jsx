@@ -82,22 +82,15 @@ export const TransactionCreator = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: "black",
-            display: "flex",
-          }}
-        >
-          <SendIcon fontSize="small" />
-        </Box>
-        <Typography variant="h7" fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
-          Transaction Details
-        </Typography>
-      </Stack>
+
+      <Typography
+        fontSize={"16px"}
+        mb={1}
+        fontWeight={600}
+        color={THEME_COLORS.title}
+      >
+        Transaction Details
+      </Typography>
 
       {/* Inputs Grid */}
       <Grid container spacing={2} mb={2}>
@@ -106,7 +99,13 @@ export const TransactionCreator = ({
             variant="caption"
             fontWeight={600}
             color={THEME_COLORS.textGray}
-            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "12px", textTransform: "uppercase" }}
+            sx={{
+              mb: 0.75,
+              ml: 0.5,
+              display: "block",
+              fontSize: "12px",
+              textTransform: "uppercase",
+            }}
           >
             Recipient Address
           </Typography>
@@ -123,7 +122,13 @@ export const TransactionCreator = ({
             variant="caption"
             fontWeight={700}
             color={THEME_COLORS.textGray}
-            sx={{ mb: 0.75, ml: 0.5, display: "block", fontSize: "12px", textTransform: "uppercase" }}
+            sx={{
+              mb: 0.75,
+              ml: 0.5,
+              display: "block",
+              fontSize: "12px",
+              textTransform: "uppercase",
+            }}
           >
             Amount (UCTA)
           </Typography>
@@ -139,11 +144,7 @@ export const TransactionCreator = ({
       </Grid>
 
       {/* Main Action Button */}
-      <Btn 
-        onClick={generateTx} 
-        disabled={loading || unsignedTx} 
-        color="brand"
-      >
+      <Btn onClick={generateTx} disabled={loading || unsignedTx} color="brand">
         {unsignedTx ? "Tx Generated Successfully" : "Generate Transaction"}
       </Btn>
 
@@ -159,12 +160,15 @@ export const TransactionCreator = ({
             border: `1px solid rgba(1, 62, 183, 0.1)`,
           }}
         >
-          <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-            <LockIcon sx={{ color: "black", fontSize: 18 }} />
-            <Typography variant="body2" fontWeight={600} fontSize={"16px"} color={THEME_COLORS.title}>
-              Secure Export
-            </Typography>
-          </Stack>
+          <Typography
+            variant="body2"
+            mb={1}
+            fontWeight={600}
+            fontSize={"16px"}
+            color={THEME_COLORS.title}
+          >
+            Secure Export
+          </Typography>
 
           <Stack
             direction={{ xs: "column", sm: "row" }}
@@ -207,7 +211,6 @@ export const TransactionCreator = ({
             {/* Encrypt & Download Button */}
             <Button
               onClick={downloadUnsignedTx}
-              startIcon={<LockIcon sx={{ fontSize: 18 }} />}
               disableElevation
               sx={{
                 bgcolor: THEME_COLORS.primary,

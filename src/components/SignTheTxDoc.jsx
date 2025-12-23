@@ -21,7 +21,7 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
 // CHECK IMPORT PATH: Ensure this points to your hooks folder
-import { useSigner } from "./useSigner";
+import { useSigner } from "../hooks/useSigner";
 
 // Import your split components
 import { WalletLoader } from "./WalletLoader";
@@ -238,112 +238,56 @@ export default function SignTheTxDoc() {
             spacing={2}
             mb={{ xs: 2, md: 2 }}
           >
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: "16px",
-                  // background: "white",
-                  display: "flex",
-                }}
-              >
-                <DescriptionIcon sx={{ fontSize: 24 }} />
-              </Box>
-              <Box>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    variant="h6"
-                    component="h1"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: "16px",
-                      lineHeight: 1,
-                      color: THEME_COLORS.title,
-                    }}
-                  >
-                    CREATACHAIN
-                  </Typography>
-                  <Chip
-                    label="ZENITH"
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: "0.6rem",
-                      bgcolor: THEME_COLORS.primary,
-                      color: "white",
-                    }}
-                  />
-                </Stack>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    sx={{ color: "gray", fontWeight: 500, fontSize: "11px" }}
-                  >
-                    TX Doc 
-                  </Typography>
-                  <Box
-                    sx={{
-                      width: 4,
-                      height: 4,
-                      borderRadius: "50%",
-                      bgcolor: "#cbd5e1",
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontFamily: "monospace",
-                      color: "gray",
-                      fontSize: "11px",
-                    }}
-                  >
-                    Extension Signing
-                  </Typography>
-                </Stack>
-              </Box>
-            </Stack> 
-            <Box
-              sx={{
-                px: 2.5,
-                py: 1,
-                borderRadius: "50px",
-                border: "1px solid #e2e8f0",
-                bgcolor: "white",
-                maxWidth: 320,
-                overflow: "hidden",
-              }}
-            >
-              <Typography
-                variant="body2"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                  fontSize: "11px",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <TimelineIcon
-                  sx={{ fontSize: 18, color: "black", flexShrink: 0 }}
-                />
-
-                <Tooltip
-                  title={status || "Waiting for input..."}
-                  arrow
-                  disableInteractive
+            <Box>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Typography
+                  variant="h6"
+                  component="h1"
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: "16px",
+                    lineHeight: 1,
+                    color: THEME_COLORS.title,
+                  }}
                 >
-                  <span
-                    style={{
-                      minWidth: 0,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      cursor: "default",
-                    }}
-                  >
-                    {status || "Waiting for input..."}
-                  </span>
-                </Tooltip>
-              </Typography>
+                  CREATACHAIN
+                </Typography>
+                <Chip
+                  label="ZENITH"
+                  size="small"
+                  sx={{
+                    height: 18,
+                    fontSize: "0.6rem",
+                    bgcolor: THEME_COLORS.primary,
+                    color: "white",
+                  }}
+                />
+              </Stack>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Typography
+                  sx={{ color: "gray", fontWeight: 500, fontSize: "11px" }}
+                >
+                  TX Doc
+                </Typography>
+                <Box
+                  sx={{
+                    width: 4,
+                    height: 4,
+                    borderRadius: "50%",
+                    bgcolor: "#cbd5e1",
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontFamily: "monospace",
+                    color: "gray",
+                    fontSize: "11px",
+                  }}
+                >
+                  Extension Signing
+                </Typography>
+              </Stack>
             </Box>
           </Stack>
 

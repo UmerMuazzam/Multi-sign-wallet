@@ -51,32 +51,21 @@ export const WalletLoader = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.title,
-            display: "flex",
-          }}
-        >
-          <AccountBalanceWalletIcon fontSize="small" />
-        </Box>
-        <Typography
-          fontSize={"16px"}
-          fontWeight={600}
-          color={THEME_COLORS.title}
-        >
-          Step 1: Connect Wallet
-        </Typography>
-      </Stack>
+
+      <Typography
+        fontSize={"16px"}
+        fontWeight={600}
+        color={THEME_COLORS.title}
+        mb={1}
+      >
+        Step 1: Connect Wallet
+      </Typography>
 
       <Typography
         variant="body2"
         fontSize={"13px"}
         color={THEME_COLORS.textGray}
-        mb={3}
+        mb={2}
       >
         Connect to your Creatachain browser extension to sign transactions
         securely.

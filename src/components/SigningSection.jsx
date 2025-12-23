@@ -39,25 +39,19 @@ export const SigningSection = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.title,
-            display: "flex",
-          }}
-        >
-          <BorderColorIcon fontSize="small" />
-        </Box>
-        <Typography fontSize={"16px"} fontWeight={600} color={THEME_COLORS.title}>
-          Step 3: Sign Transaction
-        </Typography>
-      </Stack>
+
+      <Typography
+        fontSize={"16px"}
+        mb={1}
+        fontWeight={600}
+        color={THEME_COLORS.title}
+      >
+        Step 3: Sign Transaction
+      </Typography>
 
       <Typography variant="body2" color="text.secondary" mb={2} fontSize="13px">
-        Request signature from the connected extension for address: <b>{walletAddress}</b>
+        Request signature from the connected extension for address:{" "}
+        <b>{walletAddress}</b>
       </Typography>
 
       <Btn

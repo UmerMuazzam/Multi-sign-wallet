@@ -60,22 +60,10 @@ export const SignatureBroadcaster = ({
         alignItems="center"
         mb={2}
       >
-        <Stack direction="row" alignItems="center" spacing={1.5}>
-          <Box
-            sx={{
-              p: 1,
-              borderRadius: "10px",
-              bgcolor: THEME_COLORS.primaryLight,
-              color: "black",
-              display: "flex",
-            }}
-          >
-            <FileUploadIcon fontSize="small" />
-          </Box>
+        
           <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
             Signatures
-          </Typography>
-        </Stack>
+          </Typography> 
 
         <Chip
           label={`${signedTxs.length} / ${threshold} Collected`}

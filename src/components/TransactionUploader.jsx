@@ -83,22 +83,10 @@ export const TransactionUploader = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.title,
-            display: "flex",
-          }}
-        >
-          <DescriptionIcon fontSize="small" />
-        </Box>
-        <Typography variant="h7" fontSize={'16px'} fontWeight={600} color={THEME_COLORS.title}>
+         
+        <Typography   fontSize={'16px'} mb={1} fontWeight={600} color={THEME_COLORS.title}>
           Step 2: Upload Unsigned Transaction
-        </Typography>
-      </Stack>
+        </Typography> 
 
       {!parsedTx ? (
         <>
@@ -129,6 +117,10 @@ export const TransactionUploader = ({
                 textAlign: "center",
                 bgcolor: THEME_COLORS.bgLight,
                 transition: "all 0.3s ease",
+                  m: 0, 
+                "&& .MuiPaper-root": {
+                  margin:0
+                }
               }}
             >
               <CloudUploadIcon
@@ -173,12 +165,10 @@ export const TransactionUploader = ({
                 animation: "fadeIn 0.3s",
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <LockIcon sx={{ color: "#ea580c", fontSize: 18 }} />
-                <Typography variant="body2" fontWeight={700} color="#9a3412">
+               
+                <Typography variant="body2" mb={1} fontWeight={700} color="#9a3412">
                   Encrypted File Detected
-                </Typography>
-              </Stack>
+                </Typography> 
 
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
                 <TextField
@@ -219,8 +209,7 @@ export const TransactionUploader = ({
                   }}
                 />
                 <Button
-                  onClick={decryptTransaction}
-                  startIcon={<LockOpenIcon />}
+                  onClick={decryptTransaction} 
                   disableElevation
                   sx={{
                     bgcolor: "#f97316",
@@ -229,7 +218,7 @@ export const TransactionUploader = ({
                     fontWeight: 600,
                     whiteSpace: "nowrap",
                     px: 3,
-                    borderRadius: "12px",
+                    borderRadius: "6px",
                     boxShadow: "0 4px 12px rgba(249, 115, 22, 0.2)",
                     "&:hover": { bgcolor: "#ea580c" },
                   }}
@@ -304,11 +293,10 @@ export const TransactionUploader = ({
             mb={2}
             sx={{
               borderBottom: `1px solid ${THEME_COLORS.successBorder}`,
-              pb: 2,
+              pb: 1,
             }}
           >
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <CheckCircleIcon sx={{ color: "#059669", fontSize: 20 }} />
+            <Stack direction="row" alignItems="center" spacing={1}> 
               <Typography
                 variant="body2"
                 fontWeight={700}
@@ -358,7 +346,7 @@ export const TransactionUploader = ({
                 sx={{
                   display: "flex",
                   alignItems: "baseline",
-                  gap: 1.5,
+                  gap: .5,
                   overflow: "hidden",
                 }}
               >

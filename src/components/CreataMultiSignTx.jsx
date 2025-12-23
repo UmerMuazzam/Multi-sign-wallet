@@ -21,7 +21,7 @@ import GroupIcon from "@mui/icons-material/Group";
 import LaunchIcon from "@mui/icons-material/Launch";
 import TimelineIcon from "@mui/icons-material/Timeline";
 
-import { useMultisig } from "./useMultisig";
+import { useMultisig } from "../hooks/useMultisig";
 // Import the new components here
 import { MultisigSetup } from "./MultisigSetup";
 import { TransactionCreator } from "./TransactionCreator";
@@ -255,18 +255,7 @@ export default function CreataMultiSignTx() {
             spacing={2}
             mb={{ xs: 2, md: 2 }}
           >
-            {/* Title Section */}
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: "8px",
-                  // background: "white",
-                  display: "flex",
-                }}
-              >
-                <GroupIcon sx={{ fontSize: 24 }} />
-              </Box>
+            {/* Title Section */} 
               <Box>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography
@@ -321,22 +310,21 @@ export default function CreataMultiSignTx() {
                     {threshold}-of-{totalSigners} Config
                   </Typography>
                 </Stack>
-              </Box>
-            </Stack>
+              </Box> 
 
             {/* Status Bar */}
-            <Box
-              sx={{
-                px: 2.5,
-                py: 1,
-                borderRadius: "50px", // Pill shape
-                border: "1px solid",
-                bgcolor: "white",
-                borderColor: status.txHash ? "#a7f3d0" : "#e2e8f0",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-              }}
-            >
-              {status.txHash ? (
+            {status.txHash && (
+              <Box
+                sx={{
+                  px: 2.5,
+                  py: 1,
+                  borderRadius: "50px", // Pill shape
+                  border: "1px solid",
+                  bgcolor: "white",
+                  borderColor: status.txHash ? "#a7f3d0" : "#e2e8f0",
+                  boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+                }}
+              >
                 <Stack direction="row" alignItems="center" spacing={2}>
                   <Stack direction="row" alignItems="center" spacing={1}>
                     <CheckCircleOutlineIcon
@@ -367,34 +355,8 @@ export default function CreataMultiSignTx() {
                     View Tx <LaunchIcon sx={{ fontSize: 14 }} />
                   </Link>
                 </Stack>
-              ) : (
-                <Typography
-                  variant="body2"
-                  color={THEME_COLORS.textGray}
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                    fontSize: "11px",
-                    maxWidth: 220, // 👈 control layout width
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  <TimelineIcon
-                    sx={{ fontSize: 18, color: "black", flexShrink: 0 }}
-                  />
-
-                  <Tooltip
-                    title={typeof status === "string" ? status : "Ready"}
-                    arrow
-                  >
-                    <span>{typeof status === "string" ? status : "Ready"}</span>
-                  </Tooltip>
-                </Typography>
-              )}
-            </Box>
+              </Box>
+            )}
           </Stack>
 
           <Stack spacing={2}>

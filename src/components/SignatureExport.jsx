@@ -39,22 +39,10 @@ export const SignatureExport = ({
       }}
     >
       {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: "10px",
-            bgcolor: THEME_COLORS.primaryLight,
-            color: THEME_COLORS.primary,
-            display: "flex",
-          }}
-        >
-          <DownloadIcon fontSize="small" />
-        </Box>
-        <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
+      
+        <Typography mb={1} fontWeight={600} color={THEME_COLORS.title}>
           Step 4: Export Signature
-        </Typography>
-      </Stack>
+        </Typography> 
 
       {/* Buttons Grid */}
       <Grid container spacing={2}>
