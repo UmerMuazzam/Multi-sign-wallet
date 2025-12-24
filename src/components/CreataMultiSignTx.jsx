@@ -10,19 +10,20 @@ import {
   Stack,
   GlobalStyles,
   Link,
-  useTheme, 
+  useTheme,
 } from "@mui/material";
 
 // MUI Icons
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline"; 
-import LaunchIcon from "@mui/icons-material/Launch"; 
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import LaunchIcon from "@mui/icons-material/Launch";
 
 import { useMultisig } from "../hooks/useMultisig";
 // Import the new components here
 import { MultisigSetup } from "./MultisigSetup";
 import { TransactionCreator } from "./TransactionCreator";
 import { SignatureBroadcaster } from "./SignatureBroadcaster";
+import { SuccessModal } from "./SuccessModal";
 
 const EXPLORER_URL = "https://explorer.testnet.creatachain.com/txs";
 
@@ -138,7 +139,10 @@ export default function CreataMultiSignTx() {
     setToast,
     showConfetti,
     multisigAddr,
+    multisigPubkeyData,
     unsignedTx,
+    resetState,
+    loading
   } = hookData;
 
   const handleCloseToast = (event, reason) => {
@@ -253,108 +257,62 @@ export default function CreataMultiSignTx() {
             spacing={2}
             mb={{ xs: 2, md: 2 }}
           >
-            {/* Title Section */} 
-              <Box>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    variant="h6"
-                    component="h1"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: "16px",
-                      lineHeight: 1,
-                      color: THEME_COLORS.title, // #212529
-                    }}
-                  >
-                    CREATACHAIN
-                  </Typography>
-                  <Chip
-                    label="ZENITH"
-                    size="small"
-                    sx={{
-                      height: 18,
-                      fontSize: "0.6rem",
-                      bgcolor: THEME_COLORS.primary,
-                      color: "white",
-                    }}
-                  />
-                </Stack>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: "gray",
-                      fontWeight: 500,
-                      fontSize: "11px",
-                    }}
-                  >
-                    Multisig Manager
-                  </Typography>
-                  <Box
-                    sx={{
-                      width: 4,
-                      height: 4,
-                      borderRadius: "50%",
-                      bgcolor: "#cbd5e1",
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "gray",
-                      fontWeight: 500,
-                    }}
-                  >
-                    {threshold}-of-{totalSigners} Config
-                  </Typography>
-                </Stack>
-              </Box> 
-
-            {/* Status Bar */}
-            {status.txHash && (
-              <Box
-                sx={{
-                  px: 2.5,
-                  py: 1,
-                  borderRadius: "50px", // Pill shape
-                  border: "1px solid",
-                  bgcolor: "white",
-                  borderColor: status.txHash ? "#a7f3d0" : "#e2e8f0",
-                  boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-                }}
-              >
-                <Stack direction="row" alignItems="center" spacing={2}>
-                  <Stack direction="row" alignItems="center" spacing={1}>
-                    <CheckCircleOutlineIcon
-                      sx={{ fontSize: 18, color: "#059669" }}
-                    />
-                    <Typography
-                      variant="body2"
-                      fontWeight={600}
-                      color="#059669"
-                    >
-                      Success
-                    </Typography>
-                  </Stack>
-                  <Link
-                    href={`${EXPLORER_URL}/${status.txHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    underline="none"
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.5,
-                      fontSize: "0.875rem",
-                      color: THEME_COLORS.textGray,
-                      "&:hover": { color: THEME_COLORS.primary },
-                    }}
-                  >
-                    View Tx <LaunchIcon sx={{ fontSize: 14 }} />
-                  </Link>
-                </Stack>
-              </Box>
-            )}
+            {/* Title Section */}
+            <Box>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Typography
+                  variant="h6"
+                  component="h1"
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: "16px",
+                    lineHeight: 1,
+                    color: THEME_COLORS.title, // #212529
+                  }}
+                >
+                  CREATACHAIN
+                </Typography>
+                <Chip
+                  label="Zenith Chain Testnet"
+                  size="small"
+                  sx={{
+                    height: 18,
+                    fontSize: "0.6rem",
+                    bgcolor: THEME_COLORS.primary,
+                    color: "white",
+                  }}
+                />
+              </Stack>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "gray",
+                    fontWeight: 500,
+                    fontSize: "11px",
+                  }}
+                >
+                  Multisig Manager
+                </Typography>
+                <Box
+                  sx={{
+                    width: 4,
+                    height: 4,
+                    borderRadius: "50%",
+                    bgcolor: "#cbd5e1",
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "gray",
+                    fontWeight: 500,
+                  }}
+                >
+                  {threshold}-of-{totalSigners} Config
+                </Typography>
+              </Stack>
+            </Box>
           </Stack>
 
           <Stack spacing={2}>
@@ -362,13 +320,23 @@ export default function CreataMultiSignTx() {
             <MultisigSetup {...hookData} Btn={Btn} />
 
             {/* Step 2: Transaction Generation */}
-            {multisigAddr && <TransactionCreator {...hookData} Btn={Btn} />}
+            {multisigAddr && multisigPubkeyData && (
+              <TransactionCreator {...hookData} Btn={Btn} />
+            )}
 
             {/* Step 3: Signature Broadcasting */}
             {unsignedTx && <SignatureBroadcaster {...hookData} Btn={Btn} />}
           </Stack>
         </Paper>
       </Container>
+
+      <SuccessModal
+        open={!!status.txHash}
+        txHash={status.txHash}
+        onReset={resetState}
+        explorerUrl={EXPLORER_URL}
+        primaryColor={THEME_COLORS.primary}
+      />
     </Box>
   );
 }

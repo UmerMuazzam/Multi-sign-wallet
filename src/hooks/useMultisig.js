@@ -3,14 +3,18 @@ import { fromBase64 } from "@creatajs/encoding";
 import { makeMultisignedTx, SigningCreataClient } from "@creatajs/stargate";
 import { TxRaw } from "creatajs-types/creata/tx/v1beta1/tx";
 import { pubkeyToAddress } from "@creatajs/amino";
+import ioCreata from "io-creata-js";
 import CryptoJS from "crypto-js";
 
 const CHAIN_ID = "local-testnet";
 const REST = "https://node.testnet.creatachain.com";
 const RPC = "https://testnet.zen.ry.srv.creatachain.com";
 const DEFAULT_RECIPIENT = "creata12eecqmz9dpuc5r2dmye5h88y66ag3ja5vdxffu";
- 
-const STATIC_PASSWORD = import.meta.env.VITE_ENCRYPTION_KEY; 
+
+const STATIC_PASSWORD = import.meta.env.VITE_ENCRYPTION_KEY;
+
+// Initialize Network Instance
+const creataNode = ioCreata.network(REST, CHAIN_ID);
 
 const pubkeySecp = (key) => ({ type: "augusteum/PubKeySecp256k1", value: key });
 
@@ -26,7 +30,7 @@ export const useMultisig = () => {
   const [threshold, setThreshold] = useState(2);
 
   const [participants, setParticipants] = useState(
-    Array(3).fill({ address: "", pubKey: "", balance: [] })
+    Array(3).fill({ address: "", pubKey: "", balance: [], isValid: true })
   );
 
   const [status, setStatus] = useState("Configure participants to start");
@@ -39,15 +43,25 @@ export const useMultisig = () => {
   const [multisigBalance, setMultisigBalance] = useState([]);
 
   const [recipient, setRecipient] = useState(DEFAULT_RECIPIENT);
-  const [amount, setAmount] = useState("1000");
+  const [amount, setAmount] = useState("0");
   const [unsignedTx, setUnsignedTx] = useState(null);
   const [signedTxs, setSignedTxs] = useState([]);
 
   const [showConfetti, setShowConfetti] = useState(false);
 
-  // REMOVED: encPassword and showPassword states are no longer needed
-
   // --- Helpers ---
+
+  // Validation Helper
+  const validateAddress = useCallback((addr) => {
+    if (!addr) return false;
+    try {
+      const { bech32 } = creataNode.validateAddress(addr);
+      return bech32;
+    } catch (e) {
+      return false;
+    }
+  }, []);
+
   const showToast = (type, message) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 4000);
@@ -57,6 +71,23 @@ export const useMultisig = () => {
     setStatus(msg);
     if (type) showToast(type, msg);
   };
+
+  // --- NEW: Reset Helper ---
+  const resetState = useCallback(() => {
+    setTotalSigners(3);
+    setThreshold(2);
+    setParticipants(
+      Array(3).fill({ address: "", pubKey: "", balance: [], isValid: true })
+    );
+    setMultisigAddr("");
+    setMultisigPubkeyData(null);
+    setMultisigBalance([]);
+    setUnsignedTx(null);
+    setSignedTxs([]);
+    setAmount("0");
+    setStatus("Configure participants to start");
+    setLoading(false);
+  }, []);
 
   // Adjust participants array when totalSigners changes
   useEffect(() => {
@@ -68,6 +99,7 @@ export const useMultisig = () => {
             address: "",
             pubKey: "",
             balance: [],
+            isValid: true,
           }),
         ];
       }
@@ -105,31 +137,57 @@ export const useMultisig = () => {
   const updateParticipant = (idx, field, val) => {
     setParticipants((prev) => {
       const n = [...prev];
-      n[idx] = { ...n[idx], [field]: val };
+      const p = { ...n[idx], [field]: val };
+
       if (field === "address") {
-        n[idx].pubKey = "";
-        n[idx].balance = [];
+        p.pubKey = "";
+        p.balance = [];
+        p.isValid = val === "" || validateAddress(val);
       }
+
+      n[idx] = p;
       return n;
     });
   };
 
-  const fetchPubKeyFromChain = async (idx) => {
-    const addr = participants[idx].address;
+  // Update the function signature to accept manualAddr
+  const fetchPubKeyFromChain = async (idx, manualAddr = null) => {
+    // Priority: Use the manual address passed from onChange,
+    // fallback to state (participants[idx].address) for button clicks/onBlur
+    const addr = manualAddr !== null ? manualAddr : participants[idx].address;
+
     if (!addr) return;
+
+    // 1. Validate Format
+    if (!validateAddress(addr)) {
+      updateStatus(`Participant ${idx + 1}: Invalid address format`, "error");
+      return;
+    }
+
     try {
       setLoading(true);
       setStatus(`Fetching ${addr}...`);
       const acc = await fetchAccountInfo(addr);
-      if (!acc?.pub_key?.key) throw new Error("Pubkey not revealed on chain");
+
+      // 2. CHECK: Is this a Multisig Address?
+      const pkType = acc?.pub_key?.type || acc?.pub_key?.["@type"] || "";
+      if (pkType.toLowerCase().includes("multisig")) {
+        throw new Error("Oops! Multisig address detected. Please enter a normal wallet address instead.");
+      }
+
+      // 3. CHECK: Does the normal PubKey exist?
+      if (!acc?.pub_key?.key) {
+        throw new Error("Pubkey not revealed on chain");
+      }
 
       const bal = await fetchBalance(addr);
+
       setParticipants((p) => {
         const n = [...p];
         n[idx] = { ...n[idx], pubKey: acc.pub_key.key, balance: bal };
         return n;
       });
-      updateStatus(`✓ Pubkey fetched for #${idx + 1}`, "success");
+      updateStatus(`Public key fetched successfully for signer #${idx + 1}`, "success");
     } catch (e) {
       updateStatus(e.message, "error");
     } finally {
@@ -141,10 +199,14 @@ export const useMultisig = () => {
   const createMultisig = useCallback(async () => {
     if (participants.some((p) => !p.address || !p.pubKey))
       return updateStatus("Missing pubkeys", "error");
+
+    if (participants.some((p) => !p.isValid))
+      return updateStatus("Please fix invalid addresses", "error");
+
     if (
       new Set(participants.map((p) => p.address)).size !== participants.length
     )
-      return updateStatus("Duplicate addresses", "error");
+      return updateStatus("Duplicate addresses detected. Each multisig signer must use a unique address.", "error");
 
     try {
       setLoading(true);
@@ -203,15 +265,24 @@ export const useMultisig = () => {
   const handleSignatureUpload = async (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
+
     try {
       setLoading(true);
       const newSigs = [];
+
       for (const file of files) {
         const json = JSON.parse(await file.text());
         // Accepts both "signer" (from useSigner) and "address"
         const signerAddr = json.signer || json.address;
 
-        if (!signerAddr || !json.signature || !json.bodyBytes) continue;
+        // <--- NEW: Validate the address immediately
+        if (signerAddr && !validateAddress(signerAddr)) {
+          throw new Error(`Wrong address found in file: ${signerAddr}`);
+        }
+
+        if (!signerAddr || !json.signature || !json.bodyBytes) {
+          throw new Error(`Invalid signature file: ${file.name}`);
+        }
 
         if (![...signedTxs, ...newSigs].some((s) => s.signer === signerAddr)) {
           newSigs.push({
@@ -222,6 +293,7 @@ export const useMultisig = () => {
           });
         }
       }
+
       if (newSigs.length) {
         const updated = [...signedTxs, ...newSigs];
         setSignedTxs(updated);
@@ -233,7 +305,8 @@ export const useMultisig = () => {
             );
       }
     } catch (e) {
-      updateStatus("Invalid file", "error");
+      // <--- UPDATED: Show the actual error message (e.g. "Wrong address...")
+      updateStatus(e.message || "Invalid file", "error");
     } finally {
       setLoading(false);
       e.target.value = "";
@@ -293,11 +366,31 @@ export const useMultisig = () => {
   const handleExistingMultisig = async (e) => {
     const addr = e.target.value.trim();
     setMultisigAddr(addr);
-    if (!addr) return;
+
+    if (!addr) {
+      setMultisigPubkeyData(null);
+      return;
+    }
+
+    if (!validateAddress(addr)) {
+      setMultisigPubkeyData(null);
+      return;
+    }
+
     try {
       setLoading(true);
       const acc = await fetchAccountInfo(addr);
-      if (!acc?.pub_key) throw new Error("Invalid multisig");
+
+      if (!acc?.pub_key) {
+        throw new Error("Address not found or has no history");
+      }
+
+      const pkType = acc.pub_key.type || acc.pub_key["@type"] || "";
+
+      // Strict check for multisig key type
+      if (!pkType.includes("/creata.crypto.multisig.LegacyAminoPubKey")) {
+        throw new Error("Oops! This address doesn’t belong to a multisig account. Try entering a multisig address instead.");
+      }
 
       const pkData = acc.pub_key.value || acc.pub_key;
       const th = parseInt(pkData.threshold || 2);
@@ -305,6 +398,7 @@ export const useMultisig = () => {
 
       setTotalSigners(keys.length);
       setThreshold(th);
+
       setMultisigPubkeyData({
         type: "augusteum/PubKeyMultisigThreshold",
         value: {
@@ -312,10 +406,12 @@ export const useMultisig = () => {
           pubkeys: keys.map((k) => pubkeySecp(k.key || k.value)),
         },
       });
+
       setMultisigBalance(await fetchBalance(addr));
       updateStatus(`✓ Loaded Multisig`, "success");
     } catch (err) {
-      updateStatus("Failed to load multisig", "error");
+      setMultisigPubkeyData(null);
+      updateStatus(err.message, "error");
     } finally {
       setLoading(false);
     }
@@ -331,7 +427,6 @@ export const useMultisig = () => {
   const downloadUnsignedTx = () => {
     if (!unsignedTx) return;
 
-    // UPDATED: No longer checking user state, using env variable directly
     if (!STATIC_PASSWORD) {
       return updateStatus("Encryption key not found in env", "error");
     }
@@ -339,7 +434,7 @@ export const useMultisig = () => {
     try {
       const ct = CryptoJS.AES.encrypt(
         JSON.stringify(unsignedTx, null, 2),
-        STATIC_PASSWORD // Using the static key
+        STATIC_PASSWORD
       ).toString();
 
       const url = URL.createObjectURL(
@@ -350,7 +445,6 @@ export const useMultisig = () => {
 
       const link = document.createElement("a");
       link.href = url;
-      // Appends full multisig address to filename
       link.download = `unsigned-tx-${multisigAddr}.enc.json`;
 
       link.click();
@@ -368,6 +462,8 @@ export const useMultisig = () => {
     setThreshold,
     participants,
     updateParticipant,
+    validateAddress,
+    resetState, // <--- Exported function
     status,
     loading,
     activeTab,

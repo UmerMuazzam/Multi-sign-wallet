@@ -220,7 +220,7 @@ export default function Navigation({
                       },
                     }}
                   >
-                    {loading ? "Checking..." : "Connect Wallet"}
+                    {loading ? "Connecting..." : "Connect Wallet"}
                   </Button>
                 )}
               </Box>

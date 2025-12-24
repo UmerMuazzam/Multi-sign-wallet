@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import CryptoJS from "crypto-js";
 
-// TODO: Set this in your .env file
 const STATIC_PASSWORD =
   import.meta.env.VITE_ENCRYPTION_KEY ||
   process.env.REACT_APP_ENCRYPTION_KEY ||
@@ -12,15 +11,11 @@ export const useSigner = () => {
   const [parsedTx, setParsedTx] = useState(null);
   const [walletAddress, setWalletAddress] = useState("");
   const [signature, setSignature] = useState(null);
-
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("Checking wallet connection...");
   const [toast, setToast] = useState(null);
-
   const [isEncrypted, setIsEncrypted] = useState(false);
   const [encryptedContent, setEncryptedContent] = useState(null);
-
-  // REMOVED: decryptionPassword and showPassword states
 
   // --- Helpers ---
   const showToast = (type, message) => {
@@ -37,18 +32,15 @@ export const useSigner = () => {
   const connectWallet = async (isAuto = false) => {
     if (!window.creatachain)
       return !isAuto && updateStatus("Extension not found", "error");
-
     try {
       if (!isAuto) {
         setLoading(true);
         setStatus("Connecting...");
       }
-
       const res = await window.creatachain.request({
         method: "requestAccounts",
       });
       const accounts = res.accounts || res;
-
       if (accounts?.[0]) {
         const addr = accounts[0].address || accounts[0];
         setWalletAddress(addr);
@@ -73,7 +65,7 @@ export const useSigner = () => {
     }
   };
 
-  // --- Event Listener & Initialization ---
+  // --- Event Listener ---
   useEffect(() => {
     const handleAccountsChanged = (accounts) => {
       const accs = accounts.accounts || accounts;
@@ -91,30 +83,22 @@ export const useSigner = () => {
         setStatus("Please connect your wallet");
       }
     };
-
     const init = async () => {
       if (window.creatachain) {
         window.creatachain.on("accountsChanged", handleAccountsChanged);
-        if (await window.creatachain.isConnected()) {
-          connectWallet(true);
-        } else {
-          setStatus("Please connect your wallet");
-        }
-      } else {
-        setStatus("Extension not found");
-      }
+        if (await window.creatachain.isConnected()) connectWallet(true);
+        else setStatus("Please connect your wallet");
+      } else setStatus("Extension not found");
       setLoading(false);
     };
-
     const timer = setTimeout(init, 500);
     return () => {
       clearTimeout(timer);
-      if (window.creatachain) {
+      if (window.creatachain)
         window.creatachain.removeListener(
           "accountsChanged",
           handleAccountsChanged
         );
-      }
     };
   }, []);
 
@@ -134,6 +118,26 @@ export const useSigner = () => {
     updateStatus("✓ Ready to sign!", "success");
   };
 
+  // Central decryption Logic
+  const decryptTransaction = (contentOverride = null) => {
+    const content = contentOverride || encryptedContent;
+    if (!STATIC_PASSWORD) return showToast("error", "System key missing");
+    if (!content) return showToast("error", "No encrypted content");
+
+    try {
+      const bytes = CryptoJS.AES.decrypt(content, STATIC_PASSWORD);
+      const str = bytes.toString(CryptoJS.enc.Utf8);
+      if (!str) throw new Error("Decryption failed (Key mismatch)");
+
+      const json = JSON.parse(str);
+      validateAndSetTx(json);
+      updateStatus("Decryption successful", "success");
+    } catch (e) {
+      console.error(e);
+      updateStatus("Decryption failed. Check system key.", "error");
+    }
+  };
+
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -150,9 +154,7 @@ export const useSigner = () => {
         setIsEncrypted(true);
         setEncryptedContent(json.ciphertext);
         updateStatus("🔒 Encrypted file detected", "info");
-
-        // Optional: Uncomment below to decrypt immediately without user click
-        decryptTransaction(json.ciphertext);
+        decryptTransaction(json.ciphertext); // Auto decrypt
       } else {
         validateAndSetTx(json);
       }
@@ -161,35 +163,22 @@ export const useSigner = () => {
     }
   };
 
-  // Updated to use STATIC_PASSWORD
-  const decryptTransaction = (contentOverride = null) => {
-    const content = contentOverride || encryptedContent;
-
-    if (!STATIC_PASSWORD) return showToast("error", "System key missing");
-    if (!content) return showToast("error", "No encrypted content");
-
-    try {
-      const bytes = CryptoJS.AES.decrypt(content, STATIC_PASSWORD);
-      const str = bytes.toString(CryptoJS.enc.Utf8);
-
-      if (!str) throw new Error("Decryption failed (Key mismatch)");
-
-      validateAndSetTx(JSON.parse(str));
-      updateStatus("Decryption successful", "success");
-    } catch (e) {
-      console.error(e);
-      updateStatus("Decryption failed. Check system key.", "error");
-    }
-  };
-
+  // UPDATED: Manual Parse now handles encryption automatically
   const parseTransactionManual = () => {
     if (!unsignedTxJson.trim())
       return updateStatus("Paste JSON first", "error");
+
     try {
       const tx = JSON.parse(unsignedTxJson);
-      tx.ciphertext
-        ? (setIsEncrypted(true), setEncryptedContent(tx.ciphertext))
-        : validateAndSetTx(tx);
+
+      if (tx.ciphertext && tx.algo === "AES") {
+        setIsEncrypted(true);
+        setEncryptedContent(tx.ciphertext);
+        // Auto decrypt since we have static password
+        decryptTransaction(tx.ciphertext);
+      } else {
+        validateAndSetTx(tx);
+      }
     } catch (e) {
       updateStatus(`Invalid JSON: ${e.message}`, "error");
     }
@@ -204,11 +193,10 @@ export const useSigner = () => {
     try {
       setLoading(true);
       setStatus("Approve in extension...");
-
       const params = {
         to: parsedTx.msgs[0].value.to_address,
         from: parsedTx.msgs[0].value.from_address,
-        amount: parsedTx.msgs[0].value.amount[0].amount,
+        amount: parsedTx.msgs[0].value.amount[0].amount * 1_000_000,
         memo: parsedTx.memo || "",
       };
 
@@ -270,14 +258,14 @@ export const useSigner = () => {
     toast,
     setToast,
     isEncrypted,
-
     connectWallet: () => connectWallet(false),
     disconnectWallet,
     handleFileUpload,
-    decryptTransaction, // Now takes 0 arguments usually
+    decryptTransaction,
     parseTransactionManual,
     signTransaction,
     downloadSignature,
     copySignature,
+    setSignature
   };
 };

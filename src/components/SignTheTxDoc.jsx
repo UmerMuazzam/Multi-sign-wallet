@@ -250,7 +250,7 @@ export default function SignTheTxDoc(hookData) {
                   CREATACHAIN
                 </Typography>
                 <Chip
-                  label="ZENITH"
+                  label="Zenith Chain Testnet"
                   size="small"
                   sx={{
                     height: 18,
