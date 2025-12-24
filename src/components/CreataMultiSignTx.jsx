@@ -205,6 +205,8 @@ export default function CreataMultiSignTx() {
             success: <CheckCircleOutlineIcon fontSize="inherit" />,
           }}
           sx={{
+            maxWidth: "500px",
+            wordBreak: "break-word", 
             width: "100%",
             borderRadius: 3,
             boxShadow: "0 8px 30px rgba(0,0,0,0.12)",

@@ -35,6 +35,7 @@ export const useMultisig = () => {
 
   const [status, setStatus] = useState("Configure participants to start");
   const [loading, setLoading] = useState(false);
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [activeTab, setActiveTab] = useState("generate");
   const [toast, setToast] = useState(null);
 
@@ -172,7 +173,9 @@ export const useMultisig = () => {
       // 2. CHECK: Is this a Multisig Address?
       const pkType = acc?.pub_key?.type || acc?.pub_key?.["@type"] || "";
       if (pkType.toLowerCase().includes("multisig")) {
-        throw new Error("Oops! Multisig address detected. Please enter a normal wallet address instead.");
+        throw new Error(
+          "Oops! Multisig address detected. Please enter a normal wallet address instead."
+        );
       }
 
       // 3. CHECK: Does the normal PubKey exist?
@@ -187,7 +190,10 @@ export const useMultisig = () => {
         n[idx] = { ...n[idx], pubKey: acc.pub_key.key, balance: bal };
         return n;
       });
-      updateStatus(`Public key fetched successfully for signer #${idx + 1}`, "success");
+      updateStatus(
+        `Public key fetched successfully for signer #${idx + 1}`,
+        "success"
+      );
     } catch (e) {
       updateStatus(e.message, "error");
     } finally {
@@ -206,7 +212,10 @@ export const useMultisig = () => {
     if (
       new Set(participants.map((p) => p.address)).size !== participants.length
     )
-      return updateStatus("Duplicate addresses detected. Each multisig signer must use a unique address.", "error");
+      return updateStatus(
+        "Duplicate addresses detected. Each multisig signer must use a unique address.",
+        "error"
+      );
 
     try {
       setLoading(true);
@@ -275,23 +284,33 @@ export const useMultisig = () => {
         // Accepts both "signer" (from useSigner) and "address"
         const signerAddr = json.signer || json.address;
 
-        // <--- NEW: Validate the address immediately
+        // 1. Validate Address Format
         if (signerAddr && !validateAddress(signerAddr)) {
           throw new Error(`Wrong address found in file: ${signerAddr}`);
         }
 
+        // 2. Validate File Content
         if (!signerAddr || !json.signature || !json.bodyBytes) {
           throw new Error(`Invalid signature file: ${file.name}`);
         }
 
-        if (![...signedTxs, ...newSigs].some((s) => s.signer === signerAddr)) {
-          newSigs.push({
-            signer: signerAddr,
-            signature: json.signature,
-            bodyBytes: json.bodyBytes,
-            pubKey: json.pub_key_base64,
-          });
+        // 3. Check for Duplicates
+        // Check if this signer is already in the submitted list OR the currently processing list
+        const isDuplicate = [...signedTxs, ...newSigs].some(
+          (s) => s.signer === signerAddr
+        );
+
+        if (isDuplicate) {
+          throw new Error(`Signature already added for: ${signerAddr}`);
         }
+
+        // If checks pass, add to queue
+        newSigs.push({
+          signer: signerAddr,
+          signature: json.signature,
+          bodyBytes: json.bodyBytes,
+          pubKey: json.pub_key_base64,
+        });
       }
 
       if (newSigs.length) {
@@ -305,7 +324,7 @@ export const useMultisig = () => {
             );
       }
     } catch (e) {
-      // <--- UPDATED: Show the actual error message (e.g. "Wrong address...")
+      // Shows "Duplicate signature...", "Wrong address...", etc.
       updateStatus(e.message || "Invalid file", "error");
     } finally {
       setLoading(false);
@@ -322,6 +341,7 @@ export const useMultisig = () => {
 
     try {
       setLoading(true);
+      setIsBroadcasting(true); // 2. SET TRUE HERE
       updateStatus("Broadcasting...");
 
       const client = await SigningCreataClient.connect(RPC);
@@ -360,6 +380,7 @@ export const useMultisig = () => {
       updateStatus(`Broadcast failed: ${e.message}`, "error");
     } finally {
       setLoading(false);
+      setIsBroadcasting(false);
     }
   }, [signedTxs, multisigAddr, multisigPubkeyData, unsignedTx, threshold]);
 
@@ -389,7 +410,9 @@ export const useMultisig = () => {
 
       // Strict check for multisig key type
       if (!pkType.includes("/creata.crypto.multisig.LegacyAminoPubKey")) {
-        throw new Error("Oops! This address doesn’t belong to a multisig account. Try entering a multisig address instead.");
+        throw new Error(
+          "Oops! This address doesn’t belong to a multisig account. Try entering a multisig address instead."
+        );
       }
 
       const pkData = acc.pub_key.value || acc.pub_key;
@@ -491,5 +514,6 @@ export const useMultisig = () => {
     downloadUnsignedTx,
     handleSignatureUpload,
     broadcastTx,
+    isBroadcasting
   };
 };

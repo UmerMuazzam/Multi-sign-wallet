@@ -127,6 +127,7 @@ export const MultisigSetup = ({
   createMultisig,
   handleExistingMultisig,
   loading,
+  isBroadcasting,
   multisigAddr,
   multisigBalance,
   multisigPubkeyData,
@@ -160,7 +161,7 @@ export const MultisigSetup = ({
       </Typography>
 
       {/* Tabs */}
-      
+
       {/* Tabs */}
       <Stack
         direction="row"
@@ -193,7 +194,7 @@ export const MultisigSetup = ({
               // Index 0 (Left): Round Left, Square Right
               // Index 1 (Right): Square Left, Round Right
               borderRadius: index === 0 ? "6px 0 0 6px" : "0 6px 6px 0",
-              
+
               textTransform: "none",
               fontWeight: 600,
               fontSize: "14px",
@@ -411,62 +412,58 @@ export const MultisigSetup = ({
             >
               Multisig Address
             </Typography>
-            
-            
+
             <TextField
-  fullWidth
-  placeholder="creata1yr0m..."
-  value={multisigAddr}
-  error={multisigAddr.length > 0 && !validateAddress(multisigAddr)}
-  helperText={
-    multisigAddr.length > 0 && !validateAddress(multisigAddr)
-      ? "Invalid address format"
-      : ""
-  }
-  onChange={handleExistingMultisig}
-  sx={{
-    "& .MuiOutlinedInput-root": {
-      borderRadius: "5px",
-      bgcolor: "rgb(241, 243, 249)",
-      fontSize: "14px",
-      fontWeight: 400,
-      paddingRight: "8px",
-      "& fieldset": { border: "none" },
-      "&:hover fieldset": { border: "none" },
-      "&.Mui-error fieldset": {
-        border: "1px solid #d32f2f",
-      },
-    },
-    "& input": {
-      color: "#454C54",
-      padding: "14px 16px",
-      "&::placeholder": {
-        color: "#454C54",
-        opacity: 1,
-      },
-    },
-  }}
-  InputProps={{
-    endAdornment: (
-      <InputAdornment position="end">
-        {loading && multisigAddr.length > 10 ? (
-          <CircularProgress
-            size={18}
-            thickness={5}
-            sx={{
-              color: THEME_COLORS.primary,
-              mr: 1,
-              zIndex: 100,
-            }}
-          />
-        ) : null}
-      </InputAdornment>
-    ),
-  }}
-/>
-
-
-
+              fullWidth
+              placeholder="creata1yr0m..."
+              value={multisigAddr}
+              error={multisigAddr.length > 0 && !validateAddress(multisigAddr)}
+              helperText={
+                multisigAddr.length > 0 && !validateAddress(multisigAddr)
+                  ? "Invalid address format"
+                  : ""
+              }
+              onChange={handleExistingMultisig}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "5px",
+                  bgcolor: "rgb(241, 243, 249)",
+                  fontSize: "14px",
+                  fontWeight: 400,
+                  paddingRight: "8px",
+                  "& fieldset": { border: "none" },
+                  "&:hover fieldset": { border: "none" },
+                  "&.Mui-error fieldset": {
+                    border: "1px solid #d32f2f",
+                  },
+                },
+                "& input": {
+                  color: "#454C54",
+                  padding: "14px 16px",
+                  "&::placeholder": {
+                    color: "#454C54",
+                    opacity: 1,
+                  },
+                },
+              }}
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end"> 
+                    {loading && !isBroadcasting &&  multisigAddr.length > 10 ? (
+                      <CircularProgress
+                        size={18}
+                        thickness={5}
+                        sx={{
+                          color: THEME_COLORS.primary,
+                          mr: 1,
+                          zIndex: 100,
+                        }}
+                      />
+                    ) : null}
+                  </InputAdornment>
+                ),
+              }}
+            />
           </Box>
 
           {multisigAddr &&
