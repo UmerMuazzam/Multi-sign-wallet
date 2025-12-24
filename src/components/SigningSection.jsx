@@ -1,7 +1,8 @@
-import { Box,  Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 
 // MUI Icons
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet"; // Import Wallet Icon
 
 // --- Theme Constants ---
 const THEME_COLORS = {
@@ -12,15 +13,20 @@ const THEME_COLORS = {
 };
 
 export const SigningSection = ({
-  walletAddress, // Changed from 'wallet' to 'walletAddress'
+  walletAddress,
   parsedTx,
   signTransaction,
+  connectWallet, // <--- 1. Add this prop
   loading,
   signature,
+
   Btn,
 }) => {
-  // Update check: Ensure wallet is connected (address exists) and TX is parsed 
-  if (!walletAddress || !parsedTx) return null;
+  // 2. Update check: Only return null if TX is NOT parsed.
+  // We want to show this section even if wallet is disconnected, so user can click to connect.
+  if (!parsedTx) return null;
+
+  const isConnected = !!walletAddress;
 
   return (
     <Box
@@ -38,7 +44,6 @@ export const SigningSection = ({
       }}
     >
       {/* Header */}
-
       <Typography
         fontSize={"16px"}
         mb={1}
@@ -48,6 +53,7 @@ export const SigningSection = ({
         Step 2 : Sign Transaction
       </Typography>
 
+      {/* Dynamic Description Text */}
       <Typography
         variant="body2"
         color="text.secondary"
@@ -59,29 +65,51 @@ export const SigningSection = ({
           gap: 0.5,
         }}
       >
-        Request signature from the connected extension for address:
-        <span
-          style={{
-            maxWidth: "100%",
-            display: "inline-block",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            verticalAlign: "bottom",
-            fontWeight: 600,
-          }}
-        >
-          {walletAddress}
-        </span>
+        {isConnected ? (
+          <>
+            Request signature from the connected extension for address:
+            <span
+              style={{
+                maxWidth: "100%",
+                display: "inline-block",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                verticalAlign: "bottom",
+                fontWeight: 600,
+              }}
+            >
+              {walletAddress}
+            </span>
+          </>
+        ) : (
+          "Please connect your wallet to sign this transaction."
+        )}
       </Typography>
 
+      {/* 3. Conditional Button Logic */}
       <Btn
-        onClick={signTransaction}
+        // If connected: call signTransaction, If not: call connectWallet
+        onClick={isConnected ? signTransaction : connectWallet}
+        // Disable if loading OR if already signed
         disabled={loading || !!signature}
+        // Green if signed, Brand Blue otherwise
         color={!!signature ? "green" : "brand"}
-        icon={CheckCircleIcon}
+        // Swap icon based on state
+        icon={
+          !!signature
+            ? CheckCircleIcon
+            : isConnected
+            ? CheckCircleIcon // Icon for "Sign" action
+            : AccountBalanceWalletIcon // Icon for "Connect" action
+        }
       >
-        {signature ? "✓ Transaction Signed" : "Sign Transaction"}
+        {/* Dynamic Label */}
+        {!!signature
+          ? "✓ Transaction Signed"
+          : isConnected
+          ? "Sign Transaction"
+          : "Connect Wallet"}
       </Btn>
     </Box>
   );

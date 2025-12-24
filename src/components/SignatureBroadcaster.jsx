@@ -5,9 +5,10 @@ import {
   Paper,
   IconButton,
   Chip,
+  CircularProgress,
 } from "@mui/material";
 
-// MUI Icons 
+// MUI Icons
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";
@@ -59,10 +60,9 @@ export const SignatureBroadcaster = ({
         alignItems="center"
         mb={2}
       >
-        
-          <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
-            Signatures
-          </Typography> 
+        <Typography variant="h7" fontWeight={600} color={THEME_COLORS.title}>
+          Signatures
+        </Typography>
 
         <Chip
           label={`${signedTxs.length} / ${threshold} Collected`}
@@ -128,10 +128,19 @@ export const SignatureBroadcaster = ({
               transition: "all 0.3s ease",
             }}
           />
-          <Typography variant="body2" fontWeight={600} fontSize={'13px'} color={THEME_COLORS.title}>
+          <Typography
+            variant="body2"
+            fontWeight={600}
+            fontSize={"13px"}
+            color={THEME_COLORS.title}
+          >
             Click to upload signature JSON files
           </Typography>
-          <Typography variant="caption" fontSize={"11px"} color={THEME_COLORS.textGray}>
+          <Typography
+            variant="caption"
+            fontSize={"11px"}
+            color={THEME_COLORS.textGray}
+          >
             Supports multiple file selection
           </Typography>
         </Paper>
@@ -225,9 +234,12 @@ export const SignatureBroadcaster = ({
         onClick={broadcastTx}
         disabled={loading || signedTxs.length < threshold}
         color="brand" // Using Brand color (#013eb7) as primary action
-        icon={SendIcon}
       >
-        Broadcast Transaction
+        {loading ? (
+          <CircularProgress size={24} sx={{ color: "white" }} />
+        ) : (
+          "Broadcast Transaction"
+        )}
       </Btn>
     </Box>
   );

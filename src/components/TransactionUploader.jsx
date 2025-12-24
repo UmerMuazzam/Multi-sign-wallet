@@ -9,9 +9,9 @@ import {
 } from "@mui/material";
 
 // MUI Icons
-import DescriptionIcon from "@mui/icons-material/Description";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DataObjectIcon from "@mui/icons-material/DataObject"; // Icon for Load Button
 
 // --- Theme Constants ---
 const THEME_COLORS = {
@@ -34,27 +34,26 @@ export const TransactionUploader = ({
   setUnsignedTxJson,
   isEncrypted,
   handleFileUpload,
-
-  decryptTransaction,
+  // decryptTransaction, // Not needed in UI, handled in hook now
   unsignedTxJson,
-  parseTransactionManual,
-  loading,
-  Btn,
+  parseTransactionManual, // <--- We need this function attached to a button
+  setSignature,
+  // loading,
+  // Btn,
 }) => {
-  // Reusable Input Style
   const inputSx = {
     "& .MuiOutlinedInput-root": {
       borderRadius: "12px",
       bgcolor: "white",
       fontSize: "13px",
       fontFamily: "monospace",
-      "& fieldset": { borderColor: "#cbd5e1" },
-      "&:hover fieldset": { borderColor: "#94a3b8" },
-      "&.Mui-focused fieldset": {
-        borderColor: THEME_COLORS.primary,
-        borderWidth: 1.5,
-      },
+      border: `1px solid ${THEME_COLORS.border}`,
+      "& fieldset": { border: "none" },
+      "&:hover fieldset": { border: "none" },
+      "&.Mui-focused fieldset": { border: "none" },
     },
+    "& .MuiOutlinedInput-input": { color: "#454C54" },
+    "& .MuiOutlinedInput-input::placeholder": { color: "#454C54", opacity: 1 },
   };
 
   return (
@@ -62,7 +61,7 @@ export const TransactionUploader = ({
       sx={{
         bgcolor: "white",
         p: { xs: 1, sm: 2.4 },
-        borderRadius: "12px", // Requested Border Radius
+        borderRadius: "12px",
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
         animation: "slideIn 0.5s ease-out",
@@ -72,8 +71,6 @@ export const TransactionUploader = ({
         },
       }}
     >
-      {/* Header */}
-
       <Typography
         fontSize={"16px"}
         mb={1}
@@ -113,9 +110,6 @@ export const TransactionUploader = ({
                 bgcolor: THEME_COLORS.bgLight,
                 transition: "all 0.3s ease",
                 m: 0,
-                "&& .MuiPaper-root": {
-                  margin: 0,
-                },
               }}
             >
               <CloudUploadIcon
@@ -151,11 +145,9 @@ export const TransactionUploader = ({
             />
           </Box>
 
-          {/* Decryption Interface */}
-
+          {/* Manual Input Area */}
           {!isEncrypted && (
             <>
-              {/* Divider */}
               <Box sx={{ position: "relative", my: 4 }}>
                 <Divider sx={{ borderColor: "#e2e8f0" }} />
                 <Typography
@@ -165,14 +157,14 @@ export const TransactionUploader = ({
                     top: "50%",
                     left: "50%",
                     transform: "translate(-50%, -50%)",
-                    bgcolor: "white", // Matches container bg
+                    bgcolor: "white",
                     px: 2,
                     color: THEME_COLORS.textGray,
                     fontWeight: 600,
                     letterSpacing: 0.5,
                   }}
                 >
-                  OR PASTE JSON
+                  OR Past json
                 </Typography>
               </Box>
 
@@ -183,10 +175,30 @@ export const TransactionUploader = ({
                 value={unsignedTxJson}
                 onChange={(e) => setUnsignedTxJson(e.target.value)}
                 placeholder='{"chain_id": "local-testnet", ...}'
-                sx={{ ...inputSx, mb: 3 }}
+                sx={{ ...inputSx, mb: 2 }} // Reduced mb to make room for button
               />
 
-              
+              {/* NEW: Load Button to trigger parsing */}
+              <Button
+                fullWidth
+                onClick={parseTransactionManual}
+                disabled={!unsignedTxJson}
+                variant="outlined"
+                startIcon={<DataObjectIcon />}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  color: THEME_COLORS.primary,
+                  borderColor: "#cbd5e1",
+                  borderRadius: "8px",
+                  "&:hover": {
+                    borderColor: THEME_COLORS.primary,
+                    bgcolor: THEME_COLORS.primaryTint,
+                  },
+                }}
+              >
+                Load Transaction Data
+              </Button>
             </>
           )}
         </>
@@ -213,20 +225,19 @@ export const TransactionUploader = ({
               pb: 1,
             }}
           >
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <Typography
-                variant="body2"
-                fontWeight={700}
-                color={THEME_COLORS.successText}
-              >
-                Transaction Ready
-              </Typography>
-            </Stack>
+            <Typography
+              variant="body2"
+              fontWeight={700}
+              color={THEME_COLORS.successText}
+            >
+              Transaction Ready
+            </Typography>
             <Button
               size="small"
               onClick={() => {
                 setParsedTx(null);
                 setUnsignedTxJson("");
+                setSignature(null);
               }}
               startIcon={<DeleteOutlineIcon sx={{ fontSize: 16 }} />}
               sx={{
@@ -247,16 +258,15 @@ export const TransactionUploader = ({
               { label: "Chain ID:", value: parsedTx.chain_id },
               {
                 label: "Amount:",
-                value: `${parsedTx.msgs[0]?.value?.amount?.[0]?.amount} ${parsedTx.msgs[0]?.value?.amount?.[0]?.denom}`,
+                value: `${
+                  parsedTx.msgs[0]?.value?.amount?.[0]?.amount
+                } ${parsedTx.msgs[0]?.value?.amount?.[0]?.denom?.replace(
+                  /^u/,
+                  ""
+                )}`,
               },
-              {
-                label: "From:",
-                value: parsedTx.msgs[0]?.value?.from_address,
-              },
-              {
-                label: "To:",
-                value: parsedTx.msgs[0]?.value?.to_address,
-              },
+              { label: "From:", value: parsedTx.msgs[0]?.value?.from_address },
+              { label: "To:", value: parsedTx.msgs[0]?.value?.to_address },
             ].map((item, i) => (
               <Box
                 key={i}
@@ -283,10 +293,7 @@ export const TransactionUploader = ({
                   variant="caption"
                   fontFamily="monospace"
                   color="#064e3b"
-                  sx={{
-                    wordBreak: "break-all",
-                    fontSize: "0.8rem",
-                  }}
+                  sx={{ wordBreak: "break-all", fontSize: "0.8rem" }}
                 >
                   {item.value}
                 </Typography>
