@@ -8,7 +8,7 @@ import {
   Snackbar,
   Alert,
   Stack,
-  GlobalStyles, 
+  GlobalStyles,
 } from "@mui/material";
 
 // MUI Icons
@@ -28,7 +28,7 @@ const EXPLORER_URL = "https://explorer.testnet.creatachain.com/txs";
 const THEME_COLORS = {
   primary: "#013eb7",
   title: "#212529",
-  textGray: "#6c757d", // Standard muted gray
+  textGray: "#6c757d", 
   bgGradient:
     "conic-gradient(from 229deg, rgb(132, 166, 251) 0%, rgb(238, 247, 255) 17%, rgb(245, 243, 255) 47%, rgb(210, 212, 255) 53%, rgb(192, 215, 249) 100%)",
 };
@@ -37,52 +37,36 @@ const THEME_COLORS = {
 const globalKeyframes = (
   <GlobalStyles
     styles={{
-      "::-webkit-scrollbar": {
-        width: "8px",
-      },
-      "::-webkit-scrollbar-track": {
-        background: "transparent",
-      },
+      "::-webkit-scrollbar": { width: "8px" },
+      "::-webkit-scrollbar-track": { background: "transparent" },
       "::-webkit-scrollbar-thumb": {
         background: "#cbd5e1",
         borderRadius: "4px",
       },
-      "::-webkit-scrollbar-thumb:hover": {
-        background: "#94a3b8",
-      },
+      "::-webkit-scrollbar-thumb:hover": { background: "#94a3b8" },
     }}
   />
 );
 
-// --- Updated Button Component ---
+// --- Button Component ---
 const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
   const getBgColor = () => {
     switch (color) {
-      case "brand":
-        return THEME_COLORS.primary; // #013eb7
-      case "green":
-        return "#059669";
-      case "red":
-        return "#dc2626";
-      case "orange":
-        return "#ea580c";
-      default:
-        return "#e2e8f0";
+      case "brand": return THEME_COLORS.primary;
+      case "green": return "#059669";
+      case "red": return "#dc2626";
+      case "orange": return "#ea580c";
+      default: return "#e2e8f0";
     }
   };
 
   const getHoverColor = () => {
     switch (color) {
-      case "brand":
-        return "#002f8a"; // Darker shade of #013eb7
-      case "green":
-        return "#047857";
-      case "red":
-        return "#b91c1c";
-      case "orange":
-        return "#c2410c";
-      default:
-        return "#cbd5e1";
+      case "brand": return "#002f8a";
+      case "green": return "#047857";
+      case "red": return "#b91c1c";
+      case "orange": return "#c2410c";
+      default: return "#cbd5e1";
     }
   };
 
@@ -99,14 +83,14 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
       sx={{
         py: 1.63,
         mb: 1,
-        borderRadius: "12px", // Slightly rounded buttons inside the card
+        borderRadius: "12px",
         textTransform: "none",
         fontSize: "16px",
         fontWeight: 600,
         transition: "all 0.3s ease",
         background: getBgColor(),
         color: isDefault ? "#334155" : "white",
-        boxShadow: isDefault ? "none" : "0px 4px 12px rgba(1, 62, 183, 0.2)", // Subtle shadow matching primary
+        boxShadow: isDefault ? "none" : "0px 4px 12px rgba(1, 62, 183, 0.2)",
         "&:hover": {
           background: getHoverColor(),
           boxShadow: isDefault ? "none" : "0px 6px 16px rgba(1, 62, 183, 0.3)",
@@ -123,8 +107,11 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
   );
 };
 
-export default function CreataMultiSignTx() {
-  const hookData = useMultisig(); 
+// 1. ACCEPT PROPS HERE
+export default function CreataMultiSignTx({ walletAddress }) {
+  
+  // 2. PASS PROPS TO HOOK
+  const hookData = useMultisig(walletAddress);
 
   // Destructure hook
   const {
@@ -138,7 +125,7 @@ export default function CreataMultiSignTx() {
     multisigPubkeyData,
     unsignedTx,
     resetState,
-    loading,
+    loading, // Ensure loading is destructured if needed for UI
   } = hookData;
 
   const handleCloseToast = (event, reason) => {
@@ -157,7 +144,7 @@ export default function CreataMultiSignTx() {
     >
       {globalKeyframes}
 
-      {/* --- New Background Implementation --- */}
+      {/* Background */}
       <Box
         sx={{
           position: "fixed",
@@ -168,11 +155,11 @@ export default function CreataMultiSignTx() {
           background: THEME_COLORS.bgGradient,
           filter: "blur(200px)",
           zIndex: -1,
-          transform: "translate3d(0,0,0)", // Hardware acceleration hint
+          transform: "translate3d(0,0,0)",
         }}
       />
 
-      {/* Confetti Overlay */}
+      {/* Confetti */}
       {showConfetti && (
         <Box
           sx={{
@@ -185,7 +172,7 @@ export default function CreataMultiSignTx() {
         />
       )}
 
-      {/* Toast Notification */}
+      {/* Toast */}
       <Snackbar
         open={!!toast}
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
@@ -220,7 +207,7 @@ export default function CreataMultiSignTx() {
         </Alert>
       </Snackbar>
 
-      {/* Main Content */}
+      {/* Main Container */}
       <Container
         maxWidth={false}
         sx={{
@@ -240,10 +227,10 @@ export default function CreataMultiSignTx() {
             px: { xs: 1, sm: 3 },
             py: 2,
             width: "100%",
-            borderRadius: "24px", // Requested Border Radius
+            borderRadius: "24px",
             background: "#FFFFFF4D",
-            backdropFilter: "blur(20px)", // Glassmorphism effect inside the card
-            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)", // Clean soft shadow
+            backdropFilter: "blur(20px)",
+            boxShadow: "0px 20px 40px rgba(0, 0, 0, 0.05)",
             border: "1px solid rgba(255, 255, 255, 1)",
           }}
         >
@@ -255,7 +242,6 @@ export default function CreataMultiSignTx() {
             spacing={2}
             mb={{ xs: 2, md: 2 }}
           >
-            {/* Title Section */}
             <Box>
               <Stack direction="row" alignItems="center" spacing={1}>
                 <Typography
@@ -265,7 +251,7 @@ export default function CreataMultiSignTx() {
                     fontWeight: 700,
                     fontSize: "16px",
                     lineHeight: 1,
-                    color: THEME_COLORS.title, // #212529
+                    color: THEME_COLORS.title,
                   }}
                 >
                   CREATACHAIN
@@ -282,31 +268,11 @@ export default function CreataMultiSignTx() {
                 />
               </Stack>
               <Stack direction="row" alignItems="center" spacing={1}>
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "gray",
-                    fontWeight: 500,
-                    fontSize: "11px",
-                  }}
-                >
+                <Typography variant="body2" sx={{ color: "gray", fontWeight: 500, fontSize: "11px" }}>
                   Multisig Manager
                 </Typography>
-                <Box
-                  sx={{
-                    width: 4,
-                    height: 4,
-                    borderRadius: "50%",
-                    bgcolor: "#cbd5e1",
-                  }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: "gray",
-                    fontWeight: 500,
-                  }}
-                >
+                <Box sx={{ width: 4, height: 4, borderRadius: "50%", bgcolor: "#cbd5e1" }} />
+                <Typography variant="caption" sx={{ color: "gray", fontWeight: 500 }}>
                   {threshold}-of-{totalSigners} Config
                 </Typography>
               </Stack>
@@ -314,15 +280,13 @@ export default function CreataMultiSignTx() {
           </Stack>
 
           <Stack spacing={2}>
-            {/* Step 1: Config & Participants */}
+            {/* Steps */}
             <MultisigSetup {...hookData} Btn={Btn} />
 
-            {/* Step 2: Transaction Generation */}
             {multisigAddr && multisigPubkeyData && (
               <TransactionCreator {...hookData} Btn={Btn} />
             )}
 
-            {/* Step 3: Signature Broadcasting */}
             {unsignedTx && <SignatureBroadcaster {...hookData} Btn={Btn} />}
           </Stack>
         </Paper>

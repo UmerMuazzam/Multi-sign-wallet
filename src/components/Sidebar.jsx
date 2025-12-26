@@ -13,6 +13,7 @@ import {
   Avatar,
   CircularProgress,
   Chip,
+  Divider,
 } from "@mui/material";
 
 // Icons
@@ -21,6 +22,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import LogoutIcon from "@mui/icons-material/Logout";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import WalletIcon from "@mui/icons-material/Wallet"; // Icon for the connected wallet nav item
 
 // --- SHARED CONSTANTS ---
 export const SIDEBAR_WIDTH = 260;
@@ -33,23 +35,19 @@ export const THEME_COLORS = {
 };
 
 const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
-  // --- FIX START ---
-  // We destructure ALL potential names to ensure compatibility
   const {
     address,
-    walletAddress, // Added this (likely what your hook returns)
+    walletAddress,
     connectWallet,
     disconnect,
-    disconnectWallet, // Added this (just in case)
+    disconnectWallet,
     loading,
   } = hookData;
 
-  // Determine the actual active values
   const activeAddress = address || walletAddress;
   const handleDisconnect = disconnect || disconnectWallet;
-  // --- FIX END ---
 
-  // Custom NavLink button
+  // Custom Nav Item Helper
   const NavItem = ({ to, icon: Icon, label }) => (
     <ListItem disablePadding sx={{ mb: 1 }}>
       <ListItemButton
@@ -64,7 +62,7 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
             bgcolor: "rgba(1, 62, 183, 0.08)",
             color: THEME_COLORS.primary,
             fontWeight: 600,
-            // borderLeft: `4px solid ${THEME_COLORS.primary}`,
+            borderLeft: `4px solid ${THEME_COLORS.primary}`,
             "& .MuiListItemIcon-root": { color: THEME_COLORS.primary },
           },
           "&:hover": {
@@ -80,7 +78,13 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
         </ListItemIcon>
         <ListItemText
           primary={label}
-          primaryTypographyProps={{ fontSize: "14px", fontWeight: "inherit" }}
+          primaryTypographyProps={{
+            fontSize: "14px",
+            fontWeight: "inherit",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
         />
       </ListItemButton>
     </ListItem>
@@ -89,7 +93,9 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
   const drawerContent = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
       {/* 1. Logo Section */}
-      <Box sx={{ p: 4, display: "flex", alignItems: "center", gap: 1.5 }}>
+      <Box
+        sx={{ p: 4, pb: 2, display: "flex", alignItems: "center", gap: 1.5 }}
+      >
         <Avatar sx={{ bgcolor: THEME_COLORS.primary, width: 32, height: 32 }}>
           <AutoAwesomeIcon fontSize="small" />
         </Avatar>
@@ -109,16 +115,47 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
       </Box>
 
       {/* 2. Navigation Links */}
-      <List sx={{ flexGrow: 1 }}>
-        <NavItem to="/" icon={CreateIcon} label="Multisig Manager" />
-        <NavItem to="/sign-tx-doc" icon={DescriptionIcon} label="Sign Doc" />
+      <List sx={{ flexGrow: 1, overflowY: "auto", px: 0 }}>
+        {/* Main Actions */}
+        <NavItem to="/" icon={CreateIcon} label="New Multisig" />
+        <NavItem
+          to="/sign-tx-doc"
+          icon={DescriptionIcon}
+          label="Sign Document"
+        />
+
+        {/* --- ACCOUNTS SECTION --- */}
+        {activeAddress && (
+          <Box sx={{ mt: 3 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{
+                px: 4,
+                mb: 1,
+                display: "block",
+                fontWeight: 700,
+                letterSpacing: 0.5,
+              }}
+            >
+              ACCOUNTS
+            </Typography>
+
+            {/* THE CONNECTED WALLET LINK */}
+            <NavItem
+              to="/my-wallets" // This route lists the multisigs
+              icon={WalletIcon}
+              label={`${activeAddress.slice(0, 10)}...${activeAddress.slice(
+                -4
+              )}`}
+            />
+          </Box>
+        )}
       </List>
 
-      {/* 3. Wallet Connection (Fixed at Bottom) */}
+      {/* 3. Wallet Connection Footer */}
       <Box sx={{ p: 3, borderTop: "1px solid #f1f5f9" }}>
-        {/* CHECK activeAddress HERE */}
         {!activeAddress ? (
-          // CONNECT BUTTON
           <Button
             fullWidth
             variant="contained"
@@ -139,15 +176,12 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
               fontWeight: 600,
               py: 1.2,
               boxShadow: "0 4px 12px rgba(1, 62, 183, 0.2)",
-              "&:hover": {
-                bgcolor: THEME_COLORS.primaryDark,
-              },
+              "&:hover": { bgcolor: THEME_COLORS.primaryDark },
             }}
           >
             {loading ? "Connecting..." : "Connect Wallet"}
           </Button>
         ) : (
-          // DISCONNECT / CONNECTED STATE
           <Box
             sx={{
               p: 2,
@@ -173,9 +207,7 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
                 Connected
               </Typography>
             </Box>
-
             <Chip
-              // USE activeAddress HERE
               label={`${activeAddress.slice(0, 8)}...${activeAddress.slice(
                 -4
               )}`}
@@ -188,14 +220,12 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
                 fontFamily: "monospace",
               }}
             />
-
             <Button
               size="small"
               variant="outlined"
               color="error"
               fullWidth
               startIcon={<LogoutIcon />}
-              // USE handleDisconnect HERE
               onClick={handleDisconnect}
               sx={{
                 borderRadius: "8px",
@@ -216,7 +246,6 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
       component="nav"
       sx={{ width: { md: SIDEBAR_WIDTH }, flexShrink: { md: 0 } }}
     >
-      {/* Mobile Drawer */}
       <Drawer
         variant="temporary"
         open={mobileOpen}
@@ -233,8 +262,6 @@ const Sidebar = ({ hookData, mobileOpen, handleDrawerToggle }) => {
       >
         {drawerContent}
       </Drawer>
-
-      {/* Desktop Permanent Drawer */}
       <Drawer
         variant="permanent"
         sx={{

@@ -24,7 +24,8 @@ export const formatBal = (b) =>
     ? (parseInt(b[0]?.amount || 0) / 1e6).toFixed(6)
     : "0.000000";
 
-export const useMultisig = () => {
+// 1. UPDATE: Accept connectedWalletAddress as a prop
+export const useMultisig = (connectedWalletAddress) => {
   // --- State ---
   const [totalSigners, setTotalSigners] = useState(3);
   const [threshold, setThreshold] = useState(2);
@@ -73,7 +74,7 @@ export const useMultisig = () => {
     if (type) showToast(type, msg);
   };
 
-  // --- NEW: Reset Helper ---
+  // --- Reset Helper ---
   const resetState = useCallback(() => {
     setTotalSigners(3);
     setThreshold(2);
@@ -151,15 +152,11 @@ export const useMultisig = () => {
     });
   };
 
-  // Update the function signature to accept manualAddr
   const fetchPubKeyFromChain = async (idx, manualAddr = null) => {
-    // Priority: Use the manual address passed from onChange,
-    // fallback to state (participants[idx].address) for button clicks/onBlur
     const addr = manualAddr !== null ? manualAddr : participants[idx].address;
 
     if (!addr) return;
 
-    // 1. Validate Format
     if (!validateAddress(addr)) {
       updateStatus(`Participant ${idx + 1}: Invalid address format`, "error");
       return;
@@ -170,7 +167,6 @@ export const useMultisig = () => {
       setStatus(`Fetching ${addr}...`);
       const acc = await fetchAccountInfo(addr);
 
-      // 2. CHECK: Is this a Multisig Address?
       const pkType = acc?.pub_key?.type || acc?.pub_key?.["@type"] || "";
       if (pkType.toLowerCase().includes("multisig")) {
         throw new Error(
@@ -178,7 +174,6 @@ export const useMultisig = () => {
         );
       }
 
-      // 3. CHECK: Does the normal PubKey exist?
       if (!acc?.pub_key?.key) {
         throw new Error("Pubkey not revealed on chain");
       }
@@ -281,21 +276,16 @@ export const useMultisig = () => {
 
       for (const file of files) {
         const json = JSON.parse(await file.text());
-        // Accepts both "signer" (from useSigner) and "address"
         const signerAddr = json.signer || json.address;
 
-        // 1. Validate Address Format
         if (signerAddr && !validateAddress(signerAddr)) {
           throw new Error(`Wrong address found in file: ${signerAddr}`);
         }
 
-        // 2. Validate File Content
         if (!signerAddr || !json.signature || !json.bodyBytes) {
           throw new Error(`Invalid signature file: ${file.name}`);
         }
 
-        // 3. Check for Duplicates
-        // Check if this signer is already in the submitted list OR the currently processing list
         const isDuplicate = [...signedTxs, ...newSigs].some(
           (s) => s.signer === signerAddr
         );
@@ -304,7 +294,6 @@ export const useMultisig = () => {
           throw new Error(`Signature already added for: ${signerAddr}`);
         }
 
-        // If checks pass, add to queue
         newSigs.push({
           signer: signerAddr,
           signature: json.signature,
@@ -324,7 +313,6 @@ export const useMultisig = () => {
             );
       }
     } catch (e) {
-      // Shows "Duplicate signature...", "Wrong address...", etc.
       updateStatus(e.message || "Invalid file", "error");
     } finally {
       setLoading(false);
@@ -341,7 +329,7 @@ export const useMultisig = () => {
 
     try {
       setLoading(true);
-      setIsBroadcasting(true); // 2. SET TRUE HERE
+      setIsBroadcasting(true);
       updateStatus("Broadcasting...");
 
       const client = await SigningCreataClient.connect(RPC);
@@ -408,7 +396,6 @@ export const useMultisig = () => {
 
       const pkType = acc.pub_key.type || acc.pub_key["@type"] || "";
 
-      // Strict check for multisig key type
       if (!pkType.includes("/creata.crypto.multisig.LegacyAminoPubKey")) {
         throw new Error(
           "Oops! This address doesn’t belong to a multisig account. Try entering a multisig address instead."
@@ -478,6 +465,71 @@ export const useMultisig = () => {
     }
   };
 
+  // ============================================================
+  // === 2. NEW: LOCAL STORAGE LOGIC ===
+  // ============================================================
+  useEffect(() => {
+    // Guards: Must have connected wallet, a generated multisig addr, and config data
+    if (!connectedWalletAddress || !multisigAddr || !multisigPubkeyData) return;
+
+    // We use a fixed global key now to store the map of all wallets
+    const GLOBAL_STORAGE_KEY = "creata_multisig_storage_db";
+
+    // 1. Get Global Data Object
+    let globalStore = {};
+    try {
+      globalStore = JSON.parse(
+        localStorage.getItem(GLOBAL_STORAGE_KEY) || "{}"
+      );
+    } catch (e) {
+      globalStore = {};
+    }
+
+    // 2. Get Array for Current Wallet (or init if missing)
+    const userMultisigs = globalStore[connectedWalletAddress] || [];
+
+    // 3. Check for Duplicates in this user's list
+    const exists = userMultisigs.find(
+      (m) => m.multisig_address === multisigAddr
+    );
+
+    if (!exists) {
+      // 4. Create Entry (Mapped to your requested names)
+      const newEntry = {
+        multisig_address: multisigAddr,
+        createdAt: new Date().toISOString(),
+        threshold: String(threshold),
+        totalSigner: String(totalSigners),
+        type: activeTab, // 'generate' or 'existing'
+        // Optional: Keep participants if you need them later
+        participants:
+          activeTab === "generate"
+            ? participants.filter((p) => p.address).map((p) => p.address)
+            : "Imported",
+        network: CHAIN_ID,
+      };
+
+      // 5. Update the specific wallet's list
+      const updatedUserList = [...userMultisigs, newEntry];
+
+      // 6. Update the Global Object
+      globalStore[connectedWalletAddress] = updatedUserList;
+
+      // 7. Save entire object back to Local Storage
+      localStorage.setItem(GLOBAL_STORAGE_KEY, JSON.stringify(globalStore));
+
+      console.log("Multisig saved:", newEntry);
+    }
+  }, [
+    multisigAddr,
+    multisigPubkeyData,
+    connectedWalletAddress,
+    threshold,
+    totalSigners,
+    participants,
+    activeTab,
+  ]);
+
   return {
     totalSigners,
     setTotalSigners,
@@ -486,7 +538,7 @@ export const useMultisig = () => {
     participants,
     updateParticipant,
     validateAddress,
-    resetState, // <--- Exported function
+    resetState,
     status,
     loading,
     activeTab,
@@ -514,6 +566,7 @@ export const useMultisig = () => {
     downloadUnsignedTx,
     handleSignatureUpload,
     broadcastTx,
-    isBroadcasting
+    isBroadcasting,
+    fetchBalance
   };
 };

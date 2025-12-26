@@ -10,7 +10,6 @@ import {
   Grid,
   InputAdornment,
   CircularProgress,
-  Link, // Added for the text-button style
 } from "@mui/material";
 
 // MUI Icons
@@ -18,11 +17,11 @@ import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward"; // For the switch link
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
 import { formatBal } from "../hooks/useMultisig";
 
-// --- Theme Constants (Unchanged) ---
+// --- Theme Constants ---
 const THEME_COLORS = {
   primary: "#013eb7",
   primaryHover: "#002f8a",
@@ -33,7 +32,7 @@ const THEME_COLORS = {
   bgLight: "#f8f9fa",
 };
 
-// Helper Component for Counter Controls (Unchanged design)
+// Helper Component for Counter Controls
 const CounterControl = ({ label, value, onMinus, onPlus }) => (
   <Paper
     elevation={0}
@@ -148,7 +147,7 @@ export const MultisigSetup = ({
     <Box
       sx={{
         bgcolor: "#ffffff",
-        p: { xs: 2, sm: 3 }, // Slightly increased padding for cleaner look
+        p: { xs: 2, sm: 3 },
         borderRadius: "12px",
         border: `1px solid ${THEME_COLORS.border}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
@@ -156,8 +155,7 @@ export const MultisigSetup = ({
         position: "relative",
       }}
     >
-      {/* --- KEPLR FLOW HEADER --- */}
-      {/* Instead of tabs, we have a Title + Link to switch modes */}
+      {/* --- HEADER --- */}
       <Stack 
         direction="row" 
         justifyContent="space-between" 
@@ -180,7 +178,7 @@ export const MultisigSetup = ({
             </Typography>
         </Box>
 
-        {/* The "Switch" Link (Keplr Style) */}
+        {/* The "Switch" Link */}
         <Button
             onClick={toggleMode}
             endIcon={<ArrowForwardIcon sx={{ fontSize: "14px !important" }} />}
@@ -203,7 +201,6 @@ export const MultisigSetup = ({
       {/* --- GENERATE VIEW --- */}
       {activeTab === "generate" && (
         <>
-          {/* Participants List - Moved Up for priority */}
           <Typography 
             variant="caption" 
             fontWeight={600} 
@@ -241,7 +238,6 @@ export const MultisigSetup = ({
                   transition: "all 0.2s",
                 }}
               >
-                {/* Header Row */}
                 <Stack
                   direction="row"
                   justifyContent="space-between"
@@ -279,7 +275,7 @@ export const MultisigSetup = ({
                   placeholder="Enter wallet address (e.g. creata1yr0m...)"
                   value={p.address}
                   error={p.address.length > 0 && !p.isValid}
-                  size="small" // Keplr uses compact inputs
+                  size="small"
                   onChange={(e) => {
                     const val = e.target.value.trim();
                     updateParticipant(i, "address", val);
@@ -297,7 +293,7 @@ export const MultisigSetup = ({
                       borderRadius: "8px",
                       bgcolor: "rgb(248, 249, 250)",
                       fontSize: "13px",
-                      "& fieldset": { border: "1px solid #E2E8F0" }, // Lighter border
+                      "& fieldset": { border: "1px solid #E2E8F0" }, 
                       "&:hover fieldset": { borderColor: "#cbd5e1" },
                       "&.Mui-focused fieldset": { borderColor: THEME_COLORS.primary },
                       "&.Mui-error fieldset": { borderColor: "#d32f2f" },
@@ -320,7 +316,6 @@ export const MultisigSetup = ({
             ))}
           </Stack>
 
-          {/* Settings Grid - Placed below participants for flow logic */}
            <Typography 
             variant="caption" 
             fontWeight={600} 

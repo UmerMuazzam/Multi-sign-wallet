@@ -7,15 +7,15 @@ import {
   useTheme,
   useMediaQuery,
 } from "@mui/material";
-
-// Icons
 import MenuIcon from "@mui/icons-material/Menu";
 
-// Import Components
+// Components
 import Sidebar, { SIDEBAR_WIDTH, THEME_COLORS } from "./components/Sidebar";
-import ConnectWalletView from "./components/ConnectWalletView"; // Imported now
+import ConnectWalletView from "./components/ConnectWalletView";
 import CreataMultiSignTx from "./components/CreataMultiSignTx";
 import SignTheTxDoc from "./components/SignTheTxDoc";
+import MultisigList from "./components/MultisigList"; // NEW
+import MultisigDetails from "./components/MultisigDetails";
 import { useSigner } from "./hooks/useSigner";
 
 function App() {
@@ -24,8 +24,10 @@ function App() {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Normalize Address Check (handles both naming conventions)
-  const isConnected = !!(hookData.address || hookData.walletAddress);
+  // Address Helper
+  const getAddress = (data) => data.address || data.walletAddress || "";
+  const currentAddr = getAddress(hookData);
+  const isConnected = !!currentAddr;
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -39,21 +41,17 @@ function App() {
             margin: 0,
             padding: 0,
             backgroundColor: "#f8fafc",
-            fontFamily:
-              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+            fontFamily: "sans-serif",
           },
           "::-webkit-scrollbar": { width: "8px" },
-          "::-webkit-scrollbar-track": { background: "transparent" },
           "::-webkit-scrollbar-thumb": {
             background: "#cbd5e1",
             borderRadius: "4px",
           },
-          "::-webkit-scrollbar-thumb:hover": { background: "#94a3b8" },
         }}
       />
 
       <Box sx={{ display: "flex", minHeight: "100vh" }}>
-        {/* Background Layer */}
         <Box
           sx={{
             position: "fixed",
@@ -68,47 +66,55 @@ function App() {
           }}
         />
 
-        {/* Sidebar Navigation */}
         <Sidebar
           hookData={hookData}
           mobileOpen={mobileOpen}
           handleDrawerToggle={handleDrawerToggle}
         />
 
-        {/* Main Content Area */}
         <Box
           component="main"
           sx={{
             flexGrow: 1,
-            p: { xs: 2, md: 4 }, // Responsive padding
+            p: { xs: 2, md: 4 },
             width: { md: `calc(100% - ${SIDEBAR_WIDTH}px)` },
-            position: "relative",
-            zIndex: 10,
-            display: "flex", // Flex column to allow Connect View to center
+            display: "flex",
             flexDirection: "column",
           }}
         >
-          {/* Mobile Header Menu Button */}
           <Box sx={{ display: { md: "none" }, mb: 2 }}>
-            <IconButton
-              onClick={handleDrawerToggle}
-              sx={{ bgcolor: "white", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}
-            >
+            <IconButton onClick={handleDrawerToggle} sx={{ bgcolor: "white" }}>
               <MenuIcon color="primary" />
             </IconButton>
           </Box>
 
-          {/* --- ROUTING GUARD --- */}
           {isConnected ? (
             <Routes>
-              <Route path="/" element={<CreataMultiSignTx />} />
+              {/* Home: Create New */}
+              <Route
+                path="/"
+                element={<CreataMultiSignTx walletAddress={currentAddr} />}
+              />
+
+              {/* Sign Document */}
               <Route
                 path="/sign-tx-doc"
                 element={<SignTheTxDoc {...hookData} />}
               />
+
+              {/* NEW: List of Multisigs for the connected wallet */}
+              <Route
+                path="/my-wallets"
+                element={<MultisigList walletAddress={currentAddr} />}
+              />
+
+              {/* Detail View for a specific multisig */}
+              <Route
+                path="/multisig/:address"
+                element={<MultisigDetails walletAddress={currentAddr} />}
+              />
             </Routes>
           ) : (
-            // Show this if NOT connected
             <ConnectWalletView
               connectWallet={hookData.connectWallet}
               loading={hookData.loading}
