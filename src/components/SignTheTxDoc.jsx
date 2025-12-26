@@ -167,7 +167,7 @@ export default function SignTheTxDoc(hookData) {
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
         autoHideDuration={6000}
         onClose={handleCloseToast}
-        sx={{ top: { xs: 20, sm: 80 } }}
+        sx={{ top: { xs: 20, sm: 20 } }}
       >
         <Alert
           onClose={handleCloseToast}

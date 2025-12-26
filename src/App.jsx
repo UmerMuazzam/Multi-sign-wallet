@@ -1,18 +1,36 @@
+import React, { useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { Box, GlobalStyles } from "@mui/material";
+import {
+  Box,
+  GlobalStyles,
+  IconButton,
+  useTheme,
+  useMediaQuery,
+} from "@mui/material";
+
+// Icons
+import MenuIcon from "@mui/icons-material/Menu";
 
 // Import Components
-import Navigation from "./components/Navigation";
+import Sidebar, { SIDEBAR_WIDTH, THEME_COLORS } from "./components/Sidebar";
+import ConnectWalletView from "./components/ConnectWalletView"; // Imported now
 import CreataMultiSignTx from "./components/CreataMultiSignTx";
 import SignTheTxDoc from "./components/SignTheTxDoc";
 import { useSigner } from "./hooks/useSigner";
 
-// Shared Theme Constants (for Background)
-const BG_GRADIENT =
-  "conic-gradient(from 229deg, rgb(132, 166, 251) 0%, rgb(238, 247, 255) 17%, rgb(245, 243, 255) 47%, rgb(210, 212, 255) 53%, rgb(192, 215, 249) 100%)";
-
 function App() {
   const hookData = useSigner();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Normalize Address Check (handles both naming conventions)
+  const isConnected = !!(hookData.address || hookData.walletAddress);
+
+  const handleDrawerToggle = () => {
+    setMobileOpen(!mobileOpen);
+  };
+
   return (
     <Router>
       <GlobalStyles
@@ -24,7 +42,6 @@ function App() {
             fontFamily:
               '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
           },
-          // Custom Scrollbar
           "::-webkit-scrollbar": { width: "8px" },
           "::-webkit-scrollbar-track": { background: "transparent" },
           "::-webkit-scrollbar-thumb": {
@@ -35,8 +52,8 @@ function App() {
         }}
       />
 
-      <Box sx={{ minHeight: "100vh", position: "relative" }}>
-        {/* Global Background Implementation */}
+      <Box sx={{ display: "flex", minHeight: "100vh" }}>
+        {/* Background Layer */}
         <Box
           sx={{
             position: "fixed",
@@ -44,21 +61,59 @@ function App() {
             left: "-50%",
             right: "-50%",
             bottom: "-50%",
-            background: BG_GRADIENT,
+            background: THEME_COLORS.bgGradient,
             filter: "blur(200px)",
             zIndex: -1,
             pointerEvents: "none",
-            transform: "translate3d(0,0,0)",
           }}
         />
 
-        <Navigation {...hookData} />
+        {/* Sidebar Navigation */}
+        <Sidebar
+          hookData={hookData}
+          mobileOpen={mobileOpen}
+          handleDrawerToggle={handleDrawerToggle}
+        />
 
-        <Box component="main" sx={{ position: "relative", zIndex: 10 }}>
-          <Routes>
-            <Route path="/" element={<CreataMultiSignTx />} />
-            <Route path="/sign-tx-doc" element={<SignTheTxDoc {...hookData}/>} />
-          </Routes>
+        {/* Main Content Area */}
+        <Box
+          component="main"
+          sx={{
+            flexGrow: 1,
+            p: { xs: 2, md: 4 }, // Responsive padding
+            width: { md: `calc(100% - ${SIDEBAR_WIDTH}px)` },
+            position: "relative",
+            zIndex: 10,
+            display: "flex", // Flex column to allow Connect View to center
+            flexDirection: "column",
+          }}
+        >
+          {/* Mobile Header Menu Button */}
+          <Box sx={{ display: { md: "none" }, mb: 2 }}>
+            <IconButton
+              onClick={handleDrawerToggle}
+              sx={{ bgcolor: "white", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}
+            >
+              <MenuIcon color="primary" />
+            </IconButton>
+          </Box>
+
+          {/* --- ROUTING GUARD --- */}
+          {isConnected ? (
+            <Routes>
+              <Route path="/" element={<CreataMultiSignTx />} />
+              <Route
+                path="/sign-tx-doc"
+                element={<SignTheTxDoc {...hookData} />}
+              />
+            </Routes>
+          ) : (
+            // Show this if NOT connected
+            <ConnectWalletView
+              connectWallet={hookData.connectWallet}
+              loading={hookData.loading}
+            />
+          )}
         </Box>
       </Box>
     </Router>

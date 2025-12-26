@@ -8,15 +8,12 @@ import {
   Snackbar,
   Alert,
   Stack,
-  GlobalStyles,
-  Link,
-  useTheme,
+  GlobalStyles, 
 } from "@mui/material";
 
 // MUI Icons
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import LaunchIcon from "@mui/icons-material/Launch";
 
 import { useMultisig } from "../hooks/useMultisig";
 // Import the new components here
@@ -127,8 +124,7 @@ const Btn = ({ onClick, disabled, color = "brand", children, icon: Icon }) => {
 };
 
 export default function CreataMultiSignTx() {
-  const hookData = useMultisig();
-  const theme = useTheme();
+  const hookData = useMultisig(); 
 
   // Destructure hook
   const {
@@ -142,7 +138,7 @@ export default function CreataMultiSignTx() {
     multisigPubkeyData,
     unsignedTx,
     resetState,
-    loading
+    loading,
   } = hookData;
 
   const handleCloseToast = (event, reason) => {
@@ -195,7 +191,7 @@ export default function CreataMultiSignTx() {
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
         autoHideDuration={6000}
         onClose={handleCloseToast}
-        sx={{ top: { xs: 20, sm: 80 } }}
+        sx={{ top: { xs: 20, sm: 20 } }}
       >
         <Alert
           onClose={handleCloseToast}
@@ -206,7 +202,7 @@ export default function CreataMultiSignTx() {
           }}
           sx={{
             maxWidth: "500px",
-            wordBreak: "break-word", 
+            wordBreak: "break-word",
             width: "100%",
             borderRadius: 3,
             boxShadow: "0 8px 30px rgba(0,0,0,0.12)",

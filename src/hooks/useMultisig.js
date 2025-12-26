@@ -36,7 +36,7 @@ export const useMultisig = () => {
   const [status, setStatus] = useState("Configure participants to start");
   const [loading, setLoading] = useState(false);
   const [isBroadcasting, setIsBroadcasting] = useState(false);
-  const [activeTab, setActiveTab] = useState("generate");
+  const [activeTab, setActiveTab] = useState("existing");
   const [toast, setToast] = useState(null);
 
   const [multisigAddr, setMultisigAddr] = useState("");
